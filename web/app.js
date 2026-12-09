@@ -1382,7 +1382,7 @@ function renderSettings() {
   $('#setKids').checked = !!state.profile.kids;
   $('#setPinState').textContent = state.profile.pin ? t('pinActive') : t('pinNone');
   $('#setLang').value = state.settings.lang;
-  $('#setVersion').textContent = 'web 1.0.1';
+  $('#setVersion').textContent = 'web 1.0.2';
 }
 
 /* ---------------- install ---------------- */
@@ -1551,7 +1551,7 @@ async function boot() {
     }
   });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=5').catch(() => {});
   }
 }
 

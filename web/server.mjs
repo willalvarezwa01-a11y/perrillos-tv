@@ -89,14 +89,25 @@ async function handleProxy(req, res, url) {
 
 // Reescribe una playlist HLS para que playlist y segmentos pasen por este servidor.
 async function handleHls(req, res, url) {
-  const { target, error } = parseTarget(url);
-  if (error) return send(res, 400, error);
+  const parsed = parseTarget(url);
+  if (parsed.error) return send(res, 400, parsed.error);
+  let target = parsed.target;
 
-  let upstream;
-  try {
-    upstream = await upstreamFetch(target, req);
-  } catch (e) {
-    return send(res, 502, 'proxy error: ' + (e && e.message ? e.message : 'unknown'));
+  const tryFetch = async (t) => {
+    try { return await upstreamFetch(t, req); } catch { return null; }
+  };
+  const swapScheme = (t) => {
+    const alt = new URL(t.href);
+    alt.protocol = t.protocol === 'https:' ? 'http:' : 'https:';
+    return alt;
+  };
+
+  let upstream = await tryFetch(target);
+  if (!upstream) {
+    const alt = swapScheme(target);
+    upstream = await tryFetch(alt);
+    if (!upstream) return send(res, 502, 'proxy error: el panel no respondio');
+    target = alt;
   }
 
   const ct = (upstream.headers.get('content-type') || '').toLowerCase();
@@ -121,14 +132,23 @@ async function handleHls(req, res, url) {
     return;
   }
 
-  const text = await upstream.text();
+  let text = await upstream.text();
   if (!/^\s*#EXTM3U/.test(text)) {
-    res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
-    return res.end(
-      'El panel no devolvio una playlist HLS (HTTP ' + upstream.status +
-      ', tipo ' + (upstream.headers.get('content-type') || '?') + ').\n\n' +
-      text.slice(0, 400)
-    );
+    const alt = swapScheme(target);
+    const up2 = await tryFetch(alt);
+    const text2 = up2 ? await up2.text() : '';
+    if (up2 && /^\s*#EXTM3U/.test(text2)) {
+      upstream = up2;
+      target = alt;
+      text = text2;
+    } else {
+      res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
+      return res.end(
+        'El panel no devolvio una playlist HLS (HTTP ' + upstream.status +
+        ', tipo ' + (upstream.headers.get('content-type') || '?') + ').\n\n' +
+        text.slice(0, 400)
+      );
+    }
   }
 
   const base = new URL(upstream.url || target.href);
