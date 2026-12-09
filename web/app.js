@@ -1143,8 +1143,9 @@ async function openPlayer(queue, index, mode) {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {}); } catch {}
 }
 function resolveItemUrl(item, isLive) {
-  const u = isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
-  return secureStream(u);
+  const raw = isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
+  P.rawUrl = secureStream(raw);
+  return state.hasProxy ? `hlsp?url=${encodeURIComponent(P.rawUrl)}` : P.rawUrl;
 }
 function secureStream(u) {
   return (location.protocol === 'https:' && u.startsWith('http://')) ? 'https://' + u.slice(7) : u;
@@ -1274,6 +1275,14 @@ video.addEventListener('error', () => {
   } else msg += t('liveHint');
   if (host) msg += ` [${host} · ${code || '?'}]`;
   playerError(msg);
+  if (state.hasProxy && P.rawUrl) {
+    fetch('probe?url=' + encodeURIComponent(P.rawUrl)).then(r => r.json()).then(d => {
+      if (d && d.status) {
+        const ct = (d.contentType || 'sin tipo').split(';')[0];
+        $('#pErrorText').textContent += ` [HTTP ${d.status} · ${ct}]`;
+      }
+    }).catch(() => {});
+  }
 });
 video.addEventListener('stalled', () => playerSpinner(true));
 

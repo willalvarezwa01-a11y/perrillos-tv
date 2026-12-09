@@ -1,4 +1,4 @@
-const CACHE = 'perrillos-shell-v3';
+const CACHE = 'perrillos-shell-v4';
 const SHELL_NAMES = new Set(['index.html', 'app.js', 'style.css', 'manifest.webmanifest']);
 const ASSETS = [
   './',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith('/proxy') || url.pathname.endsWith('/healthz')) return;
+  if (/(\/proxy|\/healthz|\/hlsp|\/probe)$/.test(url.pathname)) return;
 
   const base = url.pathname.split('/').pop();
   const isShell = req.mode === 'navigate' || SHELL_NAMES.has(base);
