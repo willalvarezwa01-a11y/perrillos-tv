@@ -1144,8 +1144,9 @@ async function openPlayer(queue, index, mode) {
 }
 function resolveItemUrl(item, isLive) {
   const raw = isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
-  P.rawUrl = secureStream(raw);
-  return state.hasProxy ? `hlsp?url=${encodeURIComponent(P.rawUrl)}` : P.rawUrl;
+  P.rawUrl = raw;
+  if (state.hasProxy) return `hlsp?url=${encodeURIComponent(raw)}`;
+  return secureStream(raw);
 }
 function secureStream(u) {
   return (location.protocol === 'https:' && u.startsWith('http://')) ? 'https://' + u.slice(7) : u;
