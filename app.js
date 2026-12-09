@@ -36,7 +36,8 @@ const I18N = {
     installAndroidLead: 'Instala la app desde tu navegador:',
     installAndroidStep1: 'Abre el menú del navegador (⋮).',
     installAndroidStep2: 'Toca «Instalar aplicación» o «Añadir a inicio».',
-    installDesktopLead: 'Abre este enlace en el navegador de tu iPhone (Safari) para instalarla:',
+    installAndroidStep3: 'En algunos celulares aparece como «Añadir a pantalla principal».',
+    installDesktopLead: 'Instálala desde Chrome o Edge en tu PC:',
     installNow: 'Instalar ahora', shareLink: 'Compartir enlace', copyLink: 'Copiar enlace', copied: 'Enlace copiado',
     installed: '¡Ya está instalada! Busca el ícono de Perrillos en tu pantalla de inicio.',
     pinPrompt: 'Escribe un PIN de 4 dígitos para este perfil:', pinInvalid: 'El PIN debe tener 4 dígitos.',
@@ -76,7 +77,8 @@ const I18N = {
     installAndroidLead: 'Install the app from your browser:',
     installAndroidStep1: 'Open the browser menu (⋮).',
     installAndroidStep2: 'Tap “Install app” or “Add to Home screen”.',
-    installDesktopLead: 'Open this link in your iPhone browser (Safari) to install it:',
+    installAndroidStep3: 'On some phones it appears as “Add to Home screen”.',
+    installDesktopLead: 'Install it from Chrome or Edge on your PC:',
     installNow: 'Install now', shareLink: 'Share link', copyLink: 'Copy link', copied: 'Link copied',
     installed: "It's already installed! Look for the Perrillos icon on your home screen.",
     pinPrompt: 'Enter a 4-digit PIN for this profile:', pinInvalid: 'PIN must have 4 digits.',
@@ -116,7 +118,8 @@ const I18N = {
     installAndroidLead: 'Instale o app pelo navegador:',
     installAndroidStep1: 'Abra o menu do navegador (⋮).',
     installAndroidStep2: 'Toque em “Instalar app” ou “Adicionar à tela inicial”.',
-    installDesktopLead: 'Abra este link no navegador do iPhone (Safari) para instalar:',
+    installAndroidStep3: 'Em alguns celulares aparece como “Adicionar à tela inicial”.',
+    installDesktopLead: 'Instale pelo Chrome ou Edge no seu PC:',
     installNow: 'Instalar agora', shareLink: 'Compartilhar link', copyLink: 'Copiar link', copied: 'Link copiado',
     installed: 'Já está instalado! Procure o ícone Perrillos na tela inicial.',
     pinPrompt: 'Digite um PIN de 4 dígitos para este perfil:', pinInvalid: 'O PIN deve ter 4 dígitos.',
@@ -263,6 +266,9 @@ async function detectProxy() {
 function setAccount(session) {
   state.session = session;
   state.accountKey = hash(`${session.server}|${session.user}`);
+  state.streamBase = store.get('streamBase:' + state.accountKey, null);
+  state.liveBase = store.get('liveBase:' + state.accountKey, null);
+  state.detailBase = store.get('detailBase:' + state.accountKey, null);
 }
 function loadProfiles() {
   const key = 'profiles:' + state.accountKey;
@@ -320,6 +326,7 @@ async function doLogin(ev) {
       err.hidden = false;
       return;
     }
+    applyServerInfo(data);
     const remember = $('#inRemember').checked;
     store.set('lastLogin', { server, user });
     if (remember) store.set('session', { server, user, pass, remember: true });
@@ -959,9 +966,79 @@ function runSearch(raw) {
 
 /* ---------------- stream urls ---------------- */
 const enc = encodeURIComponent;
-function liveUrl(ch) { return `${state.session.server}/live/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ch.id)}.m3u8`; }
-function movieUrl(m) { return `${state.session.server}/movie/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(m.id)}.${m.ext || 'mp4'}`; }
-function episodeUrl(ep) { return `${state.session.server}/series/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ep.id)}.${ep.ext || 'mp4'}`; }
+function mediaBase() { return state.liveBase || state.streamBase || state.session.server; }
+function liveUrl(ch) { return `${mediaBase()}/live/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ch.id)}.m3u8`; }
+function movieUrl(m) { return `${mediaBase()}/movie/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(m.id)}.${m.ext || 'mp4'}`; }
+function episodeUrl(ep) { return `${mediaBase()}/series/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ep.id)}.${ep.ext || 'mp4'}`; }
+
+function applyServerInfo(data) {
+  const si = data && (data.server_info || (data.user_info && data.user_info.server_info));
+  if (!si || !si.url) return;
+  const host = String(si.url).trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  if (!host) return;
+  let proto = String(si.server_protocol || '').toLowerCase();
+  if (proto !== 'https' && proto !== 'http') proto = location.protocol === 'https:' ? 'https' : 'http';
+  const port = String(si.https_port || si.port || '').trim();
+  const def = proto === 'https' ? '443' : '80';
+  const hasPort = /:\d+$/.test(host);
+  const base = `${proto}://${host}${!hasPort && port && port !== def ? ':' + port : ''}`;
+  if (state.streamBase !== base) {
+    state.streamBase = base;
+    state.liveBase = null;
+    store.del('liveBase:' + state.accountKey);
+  }
+  store.set('streamBase:' + state.accountKey, base);
+}
+
+async function refreshServerInfo() {
+  if (!state.session) return;
+  try { applyServerInfo(await httpJson(apiUrl({}))); } catch {}
+}
+
+function streamBases() {
+  const out = [];
+  const add = (b) => {
+    b = String(b || '').replace(/\/+$/, '');
+    if (b && !out.includes(b)) out.push(b);
+  };
+  add(state.streamBase);
+  add(state.session.server);
+  try {
+    const host = new URL(state.session.server).hostname;
+    for (const p of ['25461', '8080']) {
+      add(`http://${host}:${p}`);
+      add(`https://${host}:${p}`);
+    }
+  } catch {}
+  return out;
+}
+
+async function verifyStream(u) {
+  try {
+    const r = await fetch('probe?url=' + encodeURIComponent(u), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (!d || !d.status || d.status >= 400) return false;
+    const ct = String(d.contentType || '').toLowerCase();
+    return /mpegurl|video/.test(ct) || /^#EXTM3U/.test(d.head || '');
+  } catch { return false; }
+}
+
+async function resolveLiveUrl(item) {
+  const s = state.session;
+  const path = `/live/${enc(s.user)}/${enc(s.pass)}/${enc(item.id)}.m3u8`;
+  if (state.liveBase) return state.liveBase + path;
+  if (!state.hasProxy) return s.server + path;
+  for (const base of streamBases()) {
+    const u = base + path;
+    if (await verifyStream(u)) {
+      state.liveBase = base;
+      store.set('liveBase:' + state.accountKey, base);
+      return u;
+    }
+  }
+  return s.server + path;
+}
 
 /* ---------------- details ---------------- */
 const OPENERS = {};
@@ -1143,8 +1220,7 @@ async function openPlayer(queue, index, mode) {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {}); } catch {}
 }
 function resolveItemUrl(item, isLive) {
-  const u = isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
-  return secureStream(u);
+  return isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
 }
 function secureStream(u) {
   return (location.protocol === 'https:' && u.startsWith('http://')) ? 'https://' + u.slice(7) : u;
@@ -1159,7 +1235,9 @@ async function attachSource(item, isLive) {
   video.pause();
   video.removeAttribute('src');
   video.load();
-  const url = resolveItemUrl(item, isLive);
+  const raw = isLive ? await resolveLiveUrl(item) : resolveItemUrl(item, false);
+  P.rawUrl = raw;
+  const url = state.hasProxy ? `hlsp?url=${encodeURIComponent(raw)}` : secureStream(raw);
   P.currentUrl = url;
   P.currentKey = isLive ? null : (item.seriesId ? `ep:${item.id}` : `movie:${item.id}`);
   const canNativeHls = video.canPlayType('application/vnd.apple.mpegurl');
@@ -1200,7 +1278,7 @@ async function playMovie(m) {
 function playLive(ch) {
   const list = liveFiltered().length ? liveFiltered() : state.lib.live;
   const idx = Math.max(0, list.findIndex(c => c.id === ch.id));
-  const queue = list.map(c => ({ id: c.id, name: c.name, num: c.num, icon: c.icon, url: liveUrl(c) }));
+  const queue = list.map(c => ({ id: c.id, name: c.name, num: c.num, icon: c.icon }));
   openPlayer(queue, idx, 'live');
 }
 function seekBy(delta) {
@@ -1274,6 +1352,14 @@ video.addEventListener('error', () => {
   } else msg += t('liveHint');
   if (host) msg += ` [${host} · ${code || '?'}]`;
   playerError(msg);
+  if (state.hasProxy && P.rawUrl) {
+    fetch('probe?url=' + encodeURIComponent(P.rawUrl)).then(r => r.json()).then(d => {
+      if (d && d.status) {
+        const ct = (d.contentType || 'sin tipo').split(';')[0];
+        $('#pErrorText').textContent += ` [HTTP ${d.status} · ${ct}]`;
+      }
+    }).catch(() => {});
+  }
 });
 video.addEventListener('stalled', () => playerSpinner(true));
 
@@ -1369,7 +1455,7 @@ function renderSettings() {
   $('#setKids').checked = !!state.profile.kids;
   $('#setPinState').textContent = state.profile.pin ? t('pinActive') : t('pinNone');
   $('#setLang').value = state.settings.lang;
-  $('#setVersion').textContent = 'web 1.0.0';
+  $('#setVersion').textContent = 'web 1.0.3';
 }
 
 /* ---------------- install ---------------- */
@@ -1378,6 +1464,9 @@ function isStandalone() {
 }
 function isIOS() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isAndroid() {
+  return /android/i.test(navigator.userAgent);
 }
 function shareUrl() { return location.href.split('#')[0]; }
 async function copyLink() {
@@ -1412,18 +1501,21 @@ function openInstall() {
     b2.addEventListener('click', copyLink);
     actions.append(b1, b2);
   } else {
-    body.innerHTML = `<p>${t('installAndroidLead')}</p><ol>
+    const lead = isAndroid() ? t('installAndroidLead') : t('installDesktopLead');
+    body.innerHTML = `<p>${lead}</p><ol>
       <li>${t('installAndroidStep1')}</li>
-      <li>${t('installAndroidStep2')}</li></ol>
-      <p class="share-link">${t('installDesktopLead')}<br>${shareUrl()}</p>`;
+      <li>${t('installAndroidStep2')}</li>
+      ${isAndroid() ? `<li>${t('installAndroidStep3')}</li>` : ''}</ol>
+      ${isAndroid() ? '' : `<p class="share-link">${shareUrl()}</p>`}`;
     if (state.deferredInstall) {
       const b = document.createElement('button');
       b.className = 'btn primary';
       b.textContent = t('installNow');
       b.addEventListener('click', async () => {
         state.deferredInstall.prompt();
-        try { await state.deferredInstall.userChoice; } catch {}
-        state.deferredInstall = null;
+        let outcome = '';
+        try { outcome = (await state.deferredInstall.userChoice).outcome; } catch {}
+        if (outcome === 'accepted') state.deferredInstall = null;
         $('#modalInstall').hidden = true;
       });
       actions.appendChild(b);
@@ -1478,10 +1570,21 @@ function wire() {
   });
   $('#btnSetPin').addEventListener('click', openPinSetup);
   $('#pinRemove').addEventListener('click', clearPin);
-  $('#btnClearCache').addEventListener('click', () => {
+  $('#btnClearCache').addEventListener('click', async () => {
     Object.keys(localStorage).filter(k => k.startsWith('cache:')).forEach(k => store.del(k));
     resetLibs();
+    try {
+      if ('caches' in window) {
+        const ks = await caches.keys();
+        await Promise.all(ks.map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+    } catch {}
     toast('OK');
+    setTimeout(() => location.reload(), 500);
   });
 
   window.addEventListener('hashchange', () => {
@@ -1516,12 +1619,13 @@ async function boot() {
       setAccount(saved);
       loadProfiles();
       showProfiles();
+      refreshServerInfo();
     } else {
       showLogin();
     }
   });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=5').catch(() => {});
   }
 }
 
