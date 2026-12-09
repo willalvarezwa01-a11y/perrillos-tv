@@ -1,0 +1,37 @@
+PERRILLOS TV - VERSION WEB (iPhone / Android / PC)
+==================================================
+
+COMO USARLA EN TU RED (iPhone en el mismo WiFi que la PC)
+---------------------------------------------------------
+1. Doble clic en "start-server.bat" (necesita Node.js instalado).
+2. En la ventana negra aparece una URL tipo:
+      En tu iPhone:  http://192.168.1.50:8787
+3. Abre esa URL en Safari desde el iPhone.
+4. Toca el boton Compartir (cuadrado con flecha) y elige
+   "Anadir a pantalla de inicio" -> "Anadir".
+   Listo: queda el icono de Perrillos TV como una app, a pantalla
+   completa y sin barra del navegador.
+
+Nota: deja la ventana del servidor abierta mientras la usas.
+El servidor incluye un proxy que evita los bloqueos CORS del panel.
+
+USARLA EN CUALQUIER LUGAR (fuera de casa)
+-----------------------------------------
+Sube esta carpeta a cualquier hosting que ejecute Node.js
+(Render, Railway, Vercel con funciones, tu VPS, etc.):
+   node server.mjs        (puerto 8787, o variable PORT)
+Tambien puede subirse como sitio estatico (Netlify Drop, GitHub Pages),
+pero algunos paneles Xtream bloquean las peticiones directas del
+navegador (CORS); en ese caso usa el servidor con proxy.
+
+NO EXISTE UN INSTALADOR .IPA
+----------------------------
+Apple no permite instalar apps fuera de la App Store. En iPhone la
+forma oficial de "instalar" una app web es la del paso 4
+("Anadir a pantalla de inicio"), con icono propio y pantalla completa.
+
+FORMATOS DE VIDEO EN IPHONE
+---------------------------
+Los navegadores de iPhone reproducen MP4/HLS de forma nativa.
+Archivos .MKV/.AVI se muestran con aviso de formato no compatible:
+para esos casos usa la app Android de Perrillos TV.

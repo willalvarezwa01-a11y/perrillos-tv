@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Perrillos TV · Vista previa</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+:root{
+  --midnight:#0B0A14; --ink:#141325; --card:#1C1A31;
+  --coral:#FF6B57; --coral-deep:#E8483A; --teal:#33D6C0;
+  --amber:#FFC24B; --cream:#FFF4E6; --muted:#9C97B5; --outline:#3A3556;
+  --bg:var(--midnight); --surface:var(--ink); --surface-2:var(--card);
+  --text:var(--cream); --muted-text:var(--muted);
+}
+body.light{
+  --bg:#FFF7F1; --surface:#FFFFFF; --surface-2:#FFEDE3;
+  --text:#201A2B; --muted-text:#655C75; --outline:#E4D5C8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Ubuntu,sans-serif;
+  background:var(--bg); color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit}
+.hidden{display:none!important}
+img{display:block}
+::selection{background:rgba(255,107,87,.35)}
+
+/* ===== Botones base ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--coral);color:#fff;border:0;border-radius:999px;
+  padding:12px 24px;font-weight:800;font-size:15px;cursor:pointer;
+  transition:transform .18s ease, filter .18s ease, box-shadow .18s ease;
+  box-shadow:0 10px 26px rgba(255,107,87,.25);
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;backdrop-filter:blur(8px)}
+.btn.ghost:hover{background:rgba(255,255,255,.22)}
+.btn.ghost.on{background:rgba(255,194,75,.22);color:var(--amber)}
+.btn.small{padding:9px 16px;font-size:13px;box-shadow:none}
+.btn svg{width:18px;height:18px}
+.icon-btn{
+  width:44px;height:44px;border-radius:50%;flex:none;cursor:pointer;
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);
+  background:rgba(0,0,0,.4);color:#fff;transition:.16s;
+}
+.icon-btn:hover{background:rgba(0,0,0,.62);transform:scale(1.04)}
+.icon-btn svg{width:22px;height:22px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:14px}
+
+/* ===== Autenticación ===== */
+.auth{
+  position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:36px 28px;overflow:hidden;background:var(--bg);
+}
+.auth-glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none}
+.glow-a{width:520px;height:520px;left:-140px;top:-120px;background:rgba(255,107,87,.22)}
+.glow-b{width:460px;height:460px;right:-120px;bottom:-140px;background:rgba(51,214,192,.16)}
+.glow-c{width:380px;height:380px;right:22%;top:-160px;background:rgba(139,124,255,.18)}
+.auth-view{position:relative;z-index:2;width:100%}
+.login-shell{
+  max-width:1140px;margin:0 auto;display:grid;
+  grid-template-columns:1.04fr .96fr;gap:44px;align-items:center;
+}
+.login-brand{
+  position:relative;border-radius:28px;overflow:hidden;min-height:560px;
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 90px rgba(0,0,0,.45);
+}
+.login-brand .banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.login-brand .overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(11,10,20,.05) 30%,rgba(11,10,20,.92));
+}
+.login-brand .brand-copy{
+  position:absolute;left:28px;right:28px;bottom:26px;z-index:2;
+  display:flex;gap:14px;align-items:center;
+}
+.login-brand .mini-icon{
+  width:52px;height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.25);
+  box-shadow:0 12px 30px rgba(0,0,0,.4);
+}
+.login-brand h1{font-size:23px;color:#fff;letter-spacing:.2px}
+.login-brand p{font-size:13.5px;color:rgba(255,244,230,.72);margin-top:2px}
+.feature-chips{position:absolute;left:28px;bottom:104px;z-index:2;display:flex;gap:8px;flex-wrap:wrap}
+.feature-chips span{
+  padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px);
+}
+.login-card{
+  background:rgba(20,19,37,.85);border:1px solid rgba(255,255,255,.1);
+  border-radius:28px;padding:38px 36px;backdrop-filter:blur(18px);
+  box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--cream);
+}
+.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:800;color:var(--teal)}
+.login-card h2{font-size:30px;font-weight:900;margin:10px 0 8px;letter-spacing:-.4px;color:#fff}
+.login-card .sub{font-size:13.5px;line-height:1.55;color:rgba(255,244,230,.62);margin-bottom:24px}
+.login-card label{display:block;font-size:12.5px;font-weight:700;color:rgba(255,244,230,.78);margin-bottom:14px}
+.login-card label .opt{font-weight:500;color:rgba(255,244,230,.42)}
+.login-card input{
+  display:block;width:100%;margin-top:7px;padding:13px 15px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(11,10,20,.65);
+  color:#fff;font-size:14.5px;outline:none;transition:.16s;
+}
+.login-card input:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,107,87,.18)}
+.login-card .btn{width:100%;margin-top:8px;padding:14px}
+.secure{display:block;text-align:center;margin-top:16px;font-size:11.5px;color:rgba(255,244,230,.45)}
+.link-danger{
+  display:block;margin:34px auto 0;background:none;border:0;cursor:pointer;
+  color:var(--coral);font-weight:700;font-size:13.5px;
+}
+.link-danger:hover{text-decoration:underline}
+
+/* Perfiles */
+.profiles-wrap{max-width:900px;margin:0 auto;text-align:center}
+.profiles-head{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:40px}
+.profiles-head .mini-icon{width:64px;height:64px;border-radius:18px}
+.profiles-head h2{font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-.6px}
+.profiles-head p{color:var(--muted-text);font-size:14.5px}
+.profile-grid{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.profile-tile{
+  width:168px;background:var(--surface);border:1px solid var(--outline);
+  border-radius:24px;padding:22px 16px 18px;cursor:pointer;color:var(--text);
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.profile-tile:hover{transform:translateY(-6px) scale(1.02);border-color:var(--coral);box-shadow:0 24px 50px rgba(0,0,0,.35)}
+.profile-tile .avatar{
+  width:92px;height:92px;border-radius:50%;display:grid;place-items:center;
+  font-size:34px;font-weight:900;color:#fff;position:relative;
+}
+.av1{background:linear-gradient(150deg,#FF6B57,#FF9D7A)}
+.av2{background:linear-gradient(150deg,#33D6C0,#7CE8D8)}
+.av3{background:linear-gradient(150deg,#8B7CFF,#C0B4FF)}
+.av4{background:linear-gradient(150deg,#FFC24B,#FFE29B);color:#3A2A00}
+.pt-name{font-weight:800;font-size:15.5px}
+.kids-badge{
+  font-size:10.5px;font-weight:800;color:#3A2A00;background:var(--amber);
+  padding:3px 9px;border-radius:999px;
+}
+.profile-tile.add{border-style:dashed;background:transparent;color:var(--muted-text)}
+.profile-tile.add:hover{border-color:var(--teal);color:var(--teal)}
+.profile-tile .plus{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:300;border:2px dashed var(--outline)}
+.limit-note{margin-top:26px;color:var(--muted-text);font-size:12.5px}
+
+/* ===== Shell / navegación ===== */
+#shell{display:flex;height:100vh;background:var(--bg);color:var(--text);overflow:hidden}
+.rail{
+  width:246px;flex:none;display:flex;flex-direction:column;gap:6px;
+  background:var(--surface);border-right:1px solid var(--outline);
+  padding:22px 14px 18px;
+}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;cursor:pointer;padding:4px 8px;color:var(--text)}
+.brand img{width:46px;height:46px;border-radius:14px;border:1px solid var(--outline)}
+.brand-name{font-weight:900;font-size:17px;letter-spacing:.2px}
+.tv-chip{
+  font-size:9.5px;font-weight:900;letter-spacing:.08em;color:#fff;
+  background:var(--coral);padding:3px 7px;border-radius:6px;
+}
+.rail-nav{display:flex;flex-direction:column;gap:4px;margin-top:26px}
+.nav-btn{
+  display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:14px;
+  background:none;border:0;color:var(--muted-text);font-weight:600;font-size:14.5px;
+  cursor:pointer;transition:.16s;text-align:left;
+}
+.nav-btn svg{width:21px;height:21px;flex:none}
+.nav-btn:hover{background:var(--surface-2);color:var(--text)}
+.nav-btn.active{background:rgba(255,107,87,.14);color:var(--coral);font-weight:800}
+.rail-spacer{flex:1}
+.profile-card{
+  display:flex;align-items:center;gap:11px;padding:10px;border-radius:18px;
+  background:var(--surface-2);border:1px solid var(--outline);cursor:pointer;
+  color:var(--text);text-align:left;transition:.16s;
+}
+.profile-card:hover{border-color:var(--coral)}
+.profile-card .avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;font-size:16px;flex:none}
+.profile-meta{display:flex;flex-direction:column;min-width:0}
+.profile-meta strong{font-size:13.5px}
+.profile-meta small{font-size:11px;color:var(--muted-text)}
+.preview-note{text-align:center;font-size:10.5px;color:var(--muted-text);margin-top:10px;opacity:.7}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.screens{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
+.screen{display:none}
+.screen.active{display:block;animation:fadeUp .28s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bottom-nav{display:none}
+
+/* ===== Hero ===== */
+.hero{
+  position:relative;min-height:clamp(330px,52vh,470px);display:flex;align-items:flex-end;
+  overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(720px 360px at 82% 8%,rgba(255,107,87,.34),transparent 62%),
+    radial-gradient(620px 360px at 64% 96%,rgba(51,214,192,.22),transparent 62%),
+    linear-gradient(118deg,#271A50 0%,#141123 46%,#0B0A14 100%);
+}
+.hero::after{
+  content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(90deg,rgba(11,10,20,.92) 0%,rgba(11,10,20,.55) 46%,transparent 72%),
+             linear-gradient(0deg,rgba(11,10,20,.9) 0%,transparent 42%);
+}
+.hero-art{position:absolute;right:5%;bottom:-14%;z-index:1;pointer-events:none}
+.hero-art img{
+  width:clamp(260px,32vw,420px);height:auto;border-radius:40px;transform:rotate(-7deg);
+  box-shadow:0 50px 110px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1);
+}
+.hero-content{position:relative;z-index:2;padding:44px 48px 42px;max-width:680px}
+.chip-destaque{
+  display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;background:var(--coral);padding:5px 11px;border-radius:7px;
+}
+.hero h1{
+  font-size:clamp(30px,4.4vw,52px);line-height:1.02;font-weight:900;letter-spacing:-1.4px;
+  color:#fff;margin:16px 0 12px;max-width:12ch;
+}
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:rgba(255,244,230,.8);font-size:13px;font-weight:600}
+.badge-rating{background:var(--amber);color:#241A00;font-weight:900;padding:3px 8px;border-radius:5px;font-size:12px}
+.hero p{margin-top:12px;color:rgba(255,244,230,.72);font-size:14px;line-height:1.6;max-width:52ch}
+.hero-actions{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+
+/* ===== Filas y tarjetas ===== */
+.rows{padding-bottom:44px}
+.row{margin-top:26px}
+.row-head{display:flex;align-items:center;gap:10px;padding:0 34px 4px}
+.row-head::before{content:"";width:4px;height:20px;border-radius:3px;background:var(--coral)}
+.row-head h2{font-size:20px;font-weight:800;letter-spacing:-.2px}
+.rail-scroll{
+  display:flex;gap:16px;overflow-x:auto;padding:12px 34px 8px;
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.rail-scroll::-webkit-scrollbar{display:none}
+.poster{
+  position:relative;flex:none;width:150px;aspect-ratio:2/3;border-radius:16px;cursor:pointer;
+  overflow:hidden;border:1px solid rgba(255,255,255,.1);color:#fff;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  background-size:cover;background-position:center;
+}
+.poster::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,rgba(0,0,0,.88) 100%);
+}
+.poster:hover,.poster:focus-visible{transform:translateY(-6px) scale(1.03);border:2px solid var(--coral);box-shadow:0 22px 44px rgba(0,0,0,.45)}
+.poster .mark{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:1;
+  font-size:74px;font-weight:900;color:rgba(255,255,255,.2);letter-spacing:-6px;
+}
+.poster .rating{
+  position:absolute;top:8px;right:8px;z-index:2;background:var(--amber);color:#241A00;
+  font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:6px;
+}
+.poster-info{position:absolute;left:11px;right:11px;bottom:9px;z-index:2;display:flex;flex-direction:column;gap:2px}
+.poster-info strong{font-size:12.5px;line-height:1.25;font-weight:800;text-shadow:0 1px 6px rgba(0,0,0,.6);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.poster-info small{font-size:10px;color:rgba(255,255,255,.62)}
+.wide-card{
+  position:relative;flex:none;width:250px;aspect-ratio:16/9;border-radius:16px;cursor:pointer;
+  overflow:hidden;border:1px solid rgba(255,255,255,.1);color:#fff;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;background-size:cover;
+}
+.wide-card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.82),transparent 58%)}
+.wide-card:hover{transform:translateY(-5px);border:2px solid var(--coral);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.wide-card .mark{position:absolute;inset:0;display:grid;place-items:center;font-size:58px;font-weight:900;color:rgba(255,255,255,.18);z-index:1}
+.wide-info{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;display:flex;flex-direction:column;gap:2px}
+.wide-info strong{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wide-info small{font-size:11px;color:rgba(255,255,255,.62)}
+.progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22);z-index:2}
+.progress span{display:block;height:100%;background:var(--coral)}
+
+/* Gradientes de carátulas */
+.pv1{background-image:linear-gradient(155deg,#FF6B57 0%,#7B2CBF 60%,#120F22 100%)}
+.pv2{background-image:linear-gradient(155deg,#33D6C0 0%,#14538F 60%,#0A1020 100%)}
+.pv3{background-image:linear-gradient(155deg,#FFC24B 0%,#B4245A 65%,#160D1C 100%)}
+.pv4{background-image:linear-gradient(155deg,#8B7CFF 0%,#2E4BC6 60%,#0C1022 100%)}
+.pv5{background-image:linear-gradient(155deg,#FF7EB6 0%,#7B2CBF 62%,#120F22 100%)}
+.pv6{background-image:linear-gradient(155deg,#5EE7F5 0%,#0E8F7F 62%,#081A18 100%)}
+.pv7{background-image:linear-gradient(155deg,#FF9D7A 0%,#7A1E4E 62%,#150C16 100%)}
+.pv8{background-image:linear-gradient(155deg,#A8E063 0%,#1B7A4B 62%,#08150F 100%)}
+.pv9{background-image:linear-gradient(155deg,#FF5A5A 0%,#5A0E0E 68%,#0E0707 100%)}
+.pv10{background-image:linear-gradient(155deg,#6EC1FF 0%,#1F2E7A 62%,#0A0E24 100%)}
+
+/* Cabecera de catálogo */
+.page-head{padding:40px 40px 8px}
+.page-head h1{font-size:clamp(28px,3.4vw,38px);font-weight:900;letter-spacing:-.8px}
+.page-head p{color:var(--muted-text);font-size:14px;margin-top:6px}
+.page-hero{
+  margin:22px 34px 4px;border-radius:24px;padding:30px 30px;border:1px solid var(--outline);
+  background:radial-gradient(600px 240px at 85% 0%,rgba(51,214,192,.2),transparent 60%),
+             linear-gradient(120deg,var(--surface-2),var(--surface));
+}
+.page-hero h2{font-size:26px;font-weight:900;letter-spacing:-.5px}
+.page-hero p{color:var(--muted-text);font-size:13.5px;margin-top:6px;max-width:60ch}
+.page-hero .chips{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+
+/* Chips */
+.chip{
+  padding:8px 15px;border-radius:999px;background:var(--surface-2);
+  border:1px solid transparent;color:var(--muted-text);font-weight:700;font-size:12.5px;
+  cursor:pointer;transition:.15s;
+}
+.chip:hover{color:var(--text)}
+.chip.active{background:var(--coral);color:#fff}
+
+/* ===== Detalle ===== */
+.detail-hero{
+  position:relative;min-height:440px;display:flex;align-items:flex-end;overflow:hidden;
+  background-size:cover;background-position:center;isolation:isolate;
+}
+.detail-hero::after{
+  content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(90deg,rgba(11,10,20,.95) 0%,rgba(11,10,20,.6) 46%,rgba(11,10,20,.15) 100%),
+             linear-gradient(0deg,rgba(11,10,20,.95) 4%,transparent 46%);
+}
+.detail-hero .back{position:absolute;top:20px;left:24px;z-index:3}
+.detail-content{position:relative;z-index:2;padding:42px 48px;max-width:720px;color:#fff}
+.detail-content h1{font-size:clamp(30px,4vw,48px);font-weight:900;letter-spacing:-1.2px;line-height:1.05;margin-bottom:12px}
+.detail-content p{margin-top:12px;font-size:14px;line-height:1.65;color:rgba(255,244,230,.75);max-width:60ch}
+.detail-body{padding:26px 48px 48px;display:flex;flex-direction:column;gap:22px}
+.info-block h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-text);margin-bottom:6px}
+.info-block p{font-size:14px;line-height:1.6;color:var(--text);max-width:75ch}
+.ep-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.ep-row{
+  display:flex;gap:14px;align-items:center;padding:10px;border-radius:16px;
+  background:var(--surface);border:1px solid var(--outline);
+}
+.ep-thumb{width:150px;aspect-ratio:16/9;border-radius:10px;flex:none;position:relative;background-size:cover;display:grid;place-items:center}
+.ep-thumb svg{width:26px;height:26px;color:rgba(255,255,255,.85)}
+.ep-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ep-info small{font-size:11px;color:var(--muted-text);font-weight:700;letter-spacing:.04em}
+.ep-info strong{font-size:14px;font-weight:700}
+.ep-info span{font-size:12px;color:var(--muted-text)}
+
+/* ===== TV en vivo ===== */
+.live{display:flex;height:100vh;overflow:hidden;background:#07060d;position:relative}
+.stage{
+  position:relative;flex:1;overflow:hidden;
+  background:radial-gradient(900px 560px at 72% 18%,#2A1B4D 0%,#0A0912 62%),#07060d;
+}
+.stage.paused::before{content:"";position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.45)}
+.stage-center{position:absolute;inset:0;display:grid;place-items:center}
+.live-pattern{position:absolute;inset:0;opacity:.5;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+.channel-logo{
+  width:min(32vw,220px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  font-size:min(11vw,60px);font-weight:900;letter-spacing:-2px;color:#fff;
+  background:linear-gradient(150deg,rgba(255,107,87,.92),rgba(139,124,255,.72));
+  box-shadow:0 30px 80px rgba(255,107,87,.28),inset 0 0 0 1px rgba(255,255,255,.16);
+  transition:.25s;
+}
+.osd-top{
+  position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:14px;
+  padding:20px 24px;background:linear-gradient(180deg,rgba(7,6,13,.88),transparent);
+}
+.now-chip{
+  display:flex;align-items:center;gap:11px;padding:9px 15px;border-radius:999px;
+  background:rgba(255,255,255,.09);backdrop-filter:blur(8px);color:#fff;
+}
+.now-chip strong{display:block;font-size:13.5px}
+.now-chip small{display:block;font-size:11px;color:rgba(255,244,230,.6)}
+.live-dot{width:9px;height:9px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 0 4px rgba(255,77,94,.2);animation:pulse 1.8s infinite;flex:none}
+@keyframes pulse{50%{opacity:.4}}
+.osd-bottom{
+  position:absolute;left:0;right:0;bottom:0;z-index:3;padding:30px 28px 24px;
+  display:flex;flex-direction:column;gap:14px;color:#fff;
+  background:linear-gradient(0deg,rgba(7,6,13,.96),transparent);
+}
+.epg-line{display:flex;justify-content:space-between;gap:18px;align-items:baseline}
+.epg-line strong{font-size:15px}
+.epg-line span{font-size:12.5px;color:rgba(255,244,230,.6);white-space:nowrap}
+.epg-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+.epg-bar span{display:block;height:100%;width:38%;background:var(--coral);border-radius:99px}
+.controls{display:flex;align-items:center;gap:14px}
+.ctrl{
+  width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff;transition:.16s;
+}
+.ctrl:hover{background:rgba(255,255,255,.2);transform:translateY(-1px)}
+.ctrl svg{width:24px;height:24px}
+.ctrl.play{width:64px;height:64px;background:var(--coral);border:0;box-shadow:0 14px 34px rgba(255,107,87,.35)}
+.ctrl.star{margin-left:auto;font-size:20px}
+.ctrl.star.active{color:var(--amber);border-color:rgba(255,194,75,.65)}
+.drawer{
+  width:340px;flex:none;display:flex;flex-direction:column;z-index:4;
+  background:var(--surface);border-left:1px solid var(--outline);color:var(--text);
+}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 6px}
+.drawer-head h3{font-size:17px;font-weight:900}
+.drawer .chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px 12px}
+.channel-list{flex:1;overflow-y:auto;padding:4px 10px 16px}
+.ch-item{
+  display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:14px;
+  background:transparent;border:0;color:var(--text);cursor:pointer;text-align:left;transition:.14s;
+}
+.ch-item:hover{background:var(--surface-2)}
+.ch-item.active{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--coral)}
+.ch-num{width:30px;flex:none;font-size:11.5px;color:var(--muted-text);font-variant-numeric:tabular-nums}
+.ch-logo{
+  width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;
+  font-size:11.5px;font-weight:900;color:#fff;background:linear-gradient(150deg,var(--coral),#8B7CFF);
+}
+.ch-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.ch-text strong{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-text small{font-size:11px;color:var(--muted-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== Configuración ===== */
+.settings-page{max-width:860px;padding:40px 40px 20px}
+.settings-page h1{font-size:clamp(28px,3.4vw,38px);font-weight:900;letter-spacing:-.8px}
+.settings-page > p{color:var(--muted-text);font-size:14px;margin-top:6px}
+.section-label{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted-text);margin:26px 6px 10px}
+.panel{background:var(--surface);border:1px solid var(--outline);border-radius:20px;padding:6px}
+.srow{
+  display:flex;align-items:center;gap:14px;width:100%;padding:13px 14px;border-radius:15px;
+  background:none;border:0;color:var(--text);cursor:pointer;text-align:left;transition:.14s;
+}
+.srow:hover{background:var(--surface-2)}
+.sicon{width:42px;height:42px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;color:var(--coral);flex:none}
+.sicon svg{width:21px;height:21px}
+.stext{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.stext strong{font-size:14px;font-weight:700}
+.stext small{font-size:12px;color:var(--muted-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stail{font-size:12.5px;color:var(--muted-text);font-weight:600;white-space:nowrap}
+.lang-chips{display:flex;gap:8px;margin-top:8px}
+.switch{width:46px;height:26px;border-radius:99px;background:var(--outline);position:relative;flex:none;transition:.2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.switch.on{background:var(--coral)}
+.switch.on::after{left:23px}
+.settings-foot{text-align:center;color:var(--muted-text);font-size:12px;padding:26px 0 12px}
+.divider{height:1px;background:var(--outline);margin:6px 14px}
+
+/* ===== Toast ===== */
+#toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
+  background:var(--surface);color:var(--text);border:1px solid var(--coral);
+  border-radius:999px;padding:12px 20px;font-size:13.5px;font-weight:600;z-index:99;
+  opacity:0;pointer-events:none;transition:.25s;box-shadow:0 18px 40px rgba(0,0,0,.4);
+  max-width:min(88vw,520px);text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== Responsive ===== */
+@media(max-width:1199px){
+  .rail{width:96px;align-items:center;padding:22px 10px 16px}
+  .brand-name,.tv-chip,.nav-btn span,.profile-meta,.preview-note{display:none}
+  .brand{padding:4px}
+  .rail-nav{width:100%}
+  .nav-btn{justify-content:center;padding:13px 0}
+  .profile-card{padding:8px;justify-content:center}
+}
+@media(max-width:900px){
+  .rail{display:none}
+  .bottom-nav{
+    display:flex;flex:none;height:66px;background:var(--surface);
+    border-top:1px solid var(--outline);padding-bottom:env(safe-area-inset-bottom);
+  }
+  .bottom-btn{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    background:none;border:0;color:var(--muted-text);font-size:10.5px;font-weight:700;cursor:pointer;
+  }
+  .bottom-btn svg{width:21px;height:21px}
+  .bottom-btn.active{color:var(--coral)}
+  .live{height:calc(100vh - 66px)}
+  #toast{bottom:84px}
+  .drawer{position:absolute;top:0;right:0;bottom:0;width:min(84vw,360px);transform:translateX(105%);transition:.25s;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+  .drawer.open{transform:none}
+  .login-shell{grid-template-columns:1fr;gap:22px}
+  .login-brand{min-height:190px}
+  .login-brand .brand-copy{bottom:16px;left:18px;right:18px}
+  .login-brand .mini-icon{width:42px;height:42px}
+  .feature-chips{display:none}
+  .login-card{padding:28px 22px}
+  .hero-art{right:-90px;bottom:-20%;opacity:.22}
+  .hero-content{padding:30px 24px 30px}
+  .hero p{max-width:44ch}
+  .row-head{padding:0 20px 2px}
+  .rail-scroll{padding:10px 20px 6px}
+  .poster{width:126px}
+  .wide-card{width:220px}
+  .page-head{padding:28px 22px 4px}
+  .page-hero{margin:18px 20px 2px;padding:22px}
+  .detail-hero{min-height:360px}
+  .detail-content{padding:26px 24px}
+  .detail-body{padding:20px 24px 40px}
+  .ep-thumb{width:118px}
+  .settings-page{padding:26px 20px 14px}
+  .osd-top{padding:14px 16px}
+  .osd-bottom{padding:22px 18px 18px}
+  .epg-line{flex-direction:column;gap:2px}
+  .ctrl{width:46px;height:46px}
+  .ctrl.play{width:58px;height:58px}
+}
+@media(max-width:700px){
+  .hero-art{display:none}
+}
+@media(max-width:480px){
+  .profile-tile{width:144px;padding:18px 12px 14px}
+  .profile-tile .avatar,.profile-tile .plus{width:78px;height:78px;font-size:30px}
+  .hero h1{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= AUTH ======================= -->
+<div id="auth" class="auth">
+  <div class="auth-glow glow-a"></div>
+  <div class="auth-glow glow-b"></div>
+  <div class="auth-glow glow-c"></div>
+
+  <!-- Login -->
+  <section id="view-login" class="auth-view">
+    <div class="login-shell">
+      <div class="login-brand">
+        <img class="banner" src="assets/tv_banner.png" alt="Perrillos TV">
+        <div class="overlay"></div>
+        <div class="feature-chips">
+          <span>TV en vivo</span><span>Películas</span><span>Series</span>
+        </div>
+        <div class="brand-copy">
+          <img class="mini-icon" src="assets/icon.png" alt="">
+          <div>
+            <h1>Perrillos TV</h1>
+            <p>Tu TV, con otra energía.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-card">
+        <span class="eyebrow">XTREAM CODES</span>
+        <h2>Conecta tu lista</h2>
+        <p class="sub">Introduce los datos de tu proveedor de IPTV. La contraseña se guarda solo en este dispositivo.</p>
+        <label>Servidor
+          <input required value="http://demo.perrillos.tv:8080" placeholder="http://tu-servidor.tv:8080">
+        </label>
+        <label>Usuario
+          <input required value="perrillo_demo" placeholder="Usuario">
+        </label>
+        <label>Contraseña
+          <input required type="password" value="demo1234">
+        </label>
+        <label>Nombre de la lista <span class="opt">(opcional)</span>
+          <input value="Casa" placeholder="Casa, Viaje…">
+        </label>
+        <button type="submit" class="btn" id="login-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+          <span>Conectar</span>
+        </button>
+        <span class="secure">Conexión cifrada · Sesión local en el dispositivo</span>
+      </form>
+    </div>
+  </section>
+
+  <!-- Perfiles -->
+  <section id="view-profiles" class="auth-view hidden">
+    <div class="profiles-wrap">
+      <div class="profiles-head">
+        <img class="mini-icon" src="assets/icon.png" alt="">
+        <h2>¿Quién está viendo?</h2>
+        <p>Elige un perfil para continuar</p>
+      </div>
+      <div class="profile-grid">
+        <button class="profile-tile" data-enter="Ana">
+          <span class="avatar av1">A</span>
+          <span class="pt-name">Ana</span>
+        </button>
+        <button class="profile-tile" data-enter="Diego">
+          <span class="avatar av2">D</span>
+          <span class="pt-name">Diego</span>
+        </button>
+        <button class="profile-tile" data-enter="Mateo">
+          <span class="avatar av3">M</span>
+          <span class="pt-name">Mateo</span>
+          <span class="kids-badge">Infantil</span>
+        </button>
+        <button class="profile-tile add" id="add-profile">
+          <span class="plus">+</span>
+          <span class="pt-name">Añadir perfil</span>
+        </button>
+      </div>
+      <p class="limit-note">Hasta 3 perfiles por cuenta</p>
+      <button class="link-danger" data-auth="login">Cerrar sesión</button>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= APP ======================= -->
+<div id="shell" class="hidden">
+  <aside class="rail">
+    <button class="brand" data-screen="home" title="Inicio">
+      <img src="assets/icon.png" alt="">
+      <span class="brand-name">Perrillos</span>
+      <span class="tv-chip">TV</span>
+    </button>
+    <nav class="rail-nav">
+      <button class="nav-btn active" data-screen="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.8 12 3l9 7.8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button class="nav-btn" data-screen="live">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 7 2.5-3h3L16 7"/><path d="m10.5 11.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg>
+        <span>TV en vivo</span>
+      </button>
+      <button class="nav-btn" data-screen="movies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
+        <span>Películas</span>
+      </button>
+      <button class="nav-btn" data-screen="series">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 21h8M12 19v2"/><path d="m10.5 11 3.5 2.5-3.5 2.5z" fill="currentColor" stroke="none"/></svg>
+        <span>Series</span>
+      </button>
+      <button class="nav-btn" data-screen="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.4 5.4l2.1 2.1M16.5 16.5l2.1 2.1M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1"/></svg>
+        <span>Configuración</span>
+      </button>
+    </nav>
+    <div class="rail-spacer"></div>
+    <button class="profile-card" data-auth="profiles">
+      <span class="avatar av1">A</span>
+      <span class="profile-meta"><strong>Ana</strong><small>Cambiar perfil</small></span>
+    </button>
+    <span class="preview-note">Vista previa · datos demo</span>
+  </aside>
+
+  <div class="main">
+    <div class="screens">
+
+      <!-- INICIO -->
+      <section class="screen active" id="s-home">
+        <div class="hero">
+          <div class="hero-art"><img src="assets/icon.png" alt=""></div>
+          <div class="hero-content">
+            <span class="chip-destaque">Destacado para ti</span>
+            <h1>El faro de los Perrillos</h1>
+            <div class="meta">
+              <span class="badge-rating">★ 8.4</span>
+              <span>2025</span><span>Película</span><span>1h 52min</span><span>Aventura</span>
+            </div>
+            <p>Un corgi guardián enciende el faro cada noche para guiar a los barcos de la bahía… hasta que una tormenta apaga la costa y debe cruzar la isla con su pandilla.</p>
+            <div class="hero-actions">
+              <button class="btn" data-play="El faro de los Perrillos">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Reproducir</span>
+              </button>
+              <button class="btn ghost" data-open="m1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                <span>Más información</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="rows" id="home-rows"></div>
+      </section>
+
+      <!-- TV EN VIVO -->
+      <section class="screen" id="s-live">
+        <div class="live">
+          <div class="stage" id="live-stage">
+            <div class="live-pattern"></div>
+            <div class="osd-top">
+              <button class="icon-btn" data-screen="home" aria-label="Salir">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <div class="now-chip">
+                <span class="live-dot"></span>
+                <div><strong id="live-name">Perrillos Noticias</strong><small id="live-num">Canal 101</small></div>
+              </div>
+              <button class="icon-btn" id="drawer-toggle" aria-label="Canales" style="margin-left:auto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+            </div>
+            <div class="stage-center"><div class="channel-logo" id="live-logo">PN</div></div>
+            <div class="osd-bottom">
+              <div class="epg-line"><strong id="live-epg">Ahora: El mundo según Milo</strong><span id="live-time">21:00 – 22:00</span></div>
+              <div class="epg-bar"><span></span></div>
+              <div class="controls">
+                <button class="ctrl" data-zap="-1" aria-label="Canal anterior">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z"/></svg>
+                </button>
+                <button class="ctrl play" id="live-play" aria-label="Pausa">
+                  <svg id="ico-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+                  <svg id="ico-play" class="hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button class="ctrl" data-zap="1" aria-label="Canal siguiente">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+                </button>
+                <button class="ctrl star" id="live-fav" aria-label="Favorito">★</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="drawer" id="live-drawer">
+            <div class="drawer-head">
+              <h3>Canales</h3>
+              <button class="icon-btn" id="drawer-close" aria-label="Cerrar" style="background:var(--surface-2);color:var(--text);border-color:var(--outline)">×</button>
+            </div>
+            <div class="chips" id="live-cats">
+              <button class="chip active" data-cat="Todos">Todos</button>
+              <button class="chip" data-cat="Favoritos">Favoritos</button>
+              <button class="chip" data-cat="Noticias">Noticias</button>
+              <button class="chip" data-cat="Deportes">Deportes</button>
+              <button class="chip" data-cat="Cine">Cine</button>
+              <button class="chip" data-cat="Infantil">Infantil</button>
+            </div>
+            <div class="channel-list" id="channel-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PELÍCULAS -->
+      <section class="screen" id="s-movies">
+        <div class="page-head"><h1>Películas</h1><p>Estrenos, clásicos y joyas escondidas para todos.</p></div>
+        <div class="page-hero">
+          <h2>Noche de cine en casa</h2>
+          <p>Filas agrupadas por plataforma y por categoría, tal como se ven en la app Android.</p>
+          <div class="chips">
+            <button class="chip active">Todas</button>
+            <button class="chip">Acción</button>
+            <button class="chip">Comedia</button>
+            <button class="chip">Animación</button>
+            <button class="chip">Drama</button>
+          </div>
+        </div>
+        <div class="rows" id="movies-rows"></div>
+      </section>
+
+      <!-- SERIES -->
+      <section class="screen" id="s-series">
+        <div class="page-head"><h1>Series</h1><p>Temporadas completas y episodios con progreso.</p></div>
+        <div class="page-hero">
+          <h2>Maratón de fin de semana</h2>
+          <p>Las plataformas detectadas se agrupan automáticamente según título y categoría.</p>
+          <div class="chips">
+            <button class="chip active">Todas</button>
+            <button class="chip">Infantil</button>
+            <button class="chip">Drama</button>
+            <button class="chip">Comedia</button>
+          </div>
+        </div>
+        <div class="rows" id="series-rows"></div>
+      </section>
+
+      <!-- DETALLE -->
+      <section class="screen" id="s-detail">
+        <div class="detail-hero" id="detail-hero">
+          <button class="icon-btn back" id="detail-back" aria-label="Volver">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="detail-content">
+            <h1 id="detail-title">Título</h1>
+            <div class="meta" id="detail-meta"></div>
+            <p id="detail-plot"></p>
+            <div class="hero-actions">
+              <button class="btn" id="detail-play">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span id="detail-play-label">Reproducir</span>
+              </button>
+              <button class="btn ghost" id="detail-fav">★ <span>Añadir a favoritos</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="detail-body">
+          <div class="info-block"><h4>Reparto</h4><p id="detail-cast"></p></div>
+          <div class="info-block"><h4>Género</h4><p id="detail-genre"></p></div>
+          <div class="info-block hidden" id="detail-seasons">
+            <h4>Temporadas y episodios</h4>
+            <div class="ep-list" id="ep-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONFIGURACIÓN -->
+      <section class="screen" id="s-settings">
+        <div class="settings-page">
+          <h1>Configuración</h1>
+          <p>Cuenta, apariencia, control parental y actualizaciones.</p>
+
+          <div class="section-label">Cuenta</div>
+          <div class="panel">
+            <button class="srow" type="button">
+              <span class="sicon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></svg>
+              </span>
+              <span class="stext"><strong>Lista conectada</strong><small>perrillo_demo · demo.perrillos.tv</small></span>
+              <span class="stail">Cambiar</span>
+            </button>
+          </div>
+
+          <div class="section-label">Apariencia</div>
+          <div class="panel">
+            <button class="srow" type="button" id="theme-row">
+              <span class="sicon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5z"/></svg>
+              </span>
+              <span class="stext"><strong>Tema</strong><small id="theme-label">Oscuro</small></span>
+              <span class="switch on" id="theme-switch"></span>
+            </button>
+            <div class="divider"></div>
+            <button class="srow" type="button" style="cursor:default">
+              <span class="sicon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c-2.5 2.6-3.6 5.7-3.6 9s1.1 6.4 3.6 9c2.5-2.6 3.6-5.7 3.6-9S14.5 5.6 12 3z"/></svg>
+              </span>
+              <span class="stext">
+                <strong>Idioma</strong><small>Cambia la app al instante</small>
+                <span class="lang-chips" id="lang-chips">
+                  <button class="chip active" type="button" data-lang="es">ES</button>
+                  <button class="chip" type="button" data-lang="en">EN</button>
+                  <button class="chip" type="button" data-lang="pt">PT</button>
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div class="section-label">Control parental</div>
+          <div class="panel">
+            <button class="srow" type="button" id="pin-row">
+              <span class="sicon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+              <span class="stext"><strong>PIN parental</strong><small>Configurado · protege la salida del perfil infantil</small></span>
+              <span class="stail">Cambiar</span>
+            </button>
+          </div>
+
+          <div class="section-label">Perfiles y dispositivo</div>
+          <div class="panel">
+            <button class="srow" type="button" data-auth="profiles">
+              <span class="sicon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 20c-.2-1.6-.7-2.9-1.5-4"/></svg>
+              </span>
+              <span class="stext"><strong>Perfiles</strong><small>Ana, Diego y Mateo · máximo 3</small></span>
+              <span class="stail">Gestionar</span>
+            </button>
+            <div class="divider"></div>
+            <button class="srow" type="button" id="update-row">
+              <span class="sicon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4 18h16"/></svg>
+              </span>
+              <span class="stext"><strong>Actualizaciones</strong><small>Versión 1.0.0 · comprobación OTA</small></span>
+              <span class="btn small" id="update-btn">Buscar</span>
+            </button>
+          </div>
+
+          <div class="section-label">Sesión</div>
+          <div class="panel">
+            <button class="srow" type="button" data-auth="login">
+              <span class="sicon" style="color:#FF8A80">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>
+              </span>
+              <span class="stext"><strong>Cerrar sesión</strong><small>Vuelve a conectar tu lista</small></span>
+            </button>
+          </div>
+
+          <p class="settings-foot">Perrillos TV 1.0.0 · Vista previa HTML del diseño Android</p>
+        </div>
+      </section>
+
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="bottom-btn active" data-screen="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.8 12 3l9 7.8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
+        Inicio
+      </button>
+      <button class="bottom-btn" data-screen="live">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 7 2.5-3h3L16 7"/><path d="m10.5 11.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></svg>
+        TV
+      </button>
+      <button class="bottom-btn" data-screen="movies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14"/></svg>
+        Películas
+      </button>
+      <button class="bottom-btn" data-screen="series">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 21h8M12 19v2"/></svg>
+        Series
+      </button>
+      <button class="bottom-btn" data-screen="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.4 5.4l2.1 2.1M16.5 16.5l2.1 2.1M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1"/></svg>
+        Ajustes
+      </button>
+    </nav>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ================== Datos demo ================== */
+const ITEMS = {
+  m1:{kind:'movie',title:'El faro de los Perrillos',rating:'8.4',year:'2025',duration:'1h 52min',genre:'Aventura',cast:'Milo, Botas, Rocco, Luna',plot:'Un corgi guardián enciende el faro cada noche para guiar a los barcos de la bahía. Cuando una tormenta apaga la costa, cruza la isla con su pandilla para devolver la luz al puerto.',g:'pv1'},
+  m2:{kind:'movie',title:'Misión Croqueta',rating:'7.9',year:'2024',duration:'1h 41min',genre:'Acción',cast:'Toby, Nala, Bruno',plot:'Una unidad secreta de perros cocineros debe infiltrarse en la fábrica de croquetas más vigilada del país antes del amanecer.',g:'pv9'},
+  m3:{kind:'movie',title:'La ciudad de los gatos',rating:'8.1',year:'2023',duration:'1h 36min',genre:'Animación',cast:'Voz de Miau, Bigotes',plot:'En una ciudad donde los gatos gobiernan los tejados, una perrita callejera descubre que la amistad no entiende de especies.',g:'pv6'},
+  m4:{kind:'movie',title:'Noche de ladridos',rating:'7.2',year:'2024',duration:'1h 44min',genre:'Comedia',cast:'Rocky, Pipa, Chispa',plot:'Tres perros se quedan solos en casa la noche de fin de año y convierten el barrio en un parque de atracciones canino.',g:'pv7'},
+  m5:{kind:'movie',title:'Huellas en Marte',rating:'8.6',year:'2025',duration:'2h 06min',genre:'Ciencia ficción',cast:'Astro, Cometa, Sonda',plot:'La primera astronauta canina llega a Marte para plantar la huella más importante de la historia: la primera huella de cuatro patas.',g:'pv4'},
+  m6:{kind:'movie',title:'El último paseo',rating:'7.7',year:'2022',duration:'1h 58min',genre:'Drama',cast:'Abel, Tristán',plot:'Un anciano y su perro recorren la costa una última vez, recordando cada verano de una vida compartida.',g:'pv5'},
+  m7:{kind:'movie',title:'Detectives de la colina',rating:'7.5',year:'2023',duration:'1h 39min',genre:'Misterio',cast:'Sherlock, Watson, Pulgas',plot:'Dos sabuesos jubilados investigan la desaparición de los huesos del museo local y descubren un robo más grande.',g:'pv10'},
+  m8:{kind:'movie',title:'Ritmo callejero',rating:'7.0',year:'2024',duration:'1h 33min',genre:'Música',cast:'Beat, Pulso, Compás',plot:'Un grupo de perros callejeros monta la banda más famosa del metro y aprende que el ritmo también se adopta.',g:'pv8'},
+  m9:{kind:'movie',title:'Cachorros al rescate',rating:'6.8',year:'2021',duration:'1h 27min',genre:'Familiar',cast:'Pipo, Canela, Tofu',plot:'Tres cachorros del mismo vecindario deben cruzar la ciudad para devolver un juguete perdido antes del anochecer.',g:'pv3'},
+  m10:{kind:'movie',title:'Sombra y colmillo',rating:'8.2',year:'2024',duration:'1h 49min',genre:'Suspenso',cast:'Sombra, Alfa',plot:'En las montañas del norte, un perro lobo sigue la pista de un cazador furtivo que amenaza a su manada.',g:'pv9'},
+  s1:{kind:'series',title:'Patrulla Perruna',rating:'8.8',year:'2024',duration:'3 temporadas',genre:'Infantil · Aventura',cast:'Milo, Kira, Capitán',plot:'La patrulla más peluda del pueblo resuelve cada día un misterio nuevo, con trabajo en equipo y muchas croquetas.',g:'pv2',episodes:[['T1 E1','La primera patrulla','24 min'],['T1 E2','El hueso perdido','24 min'],['T1 E3','Operación tejado','24 min'],['T2 E1','Nuevos reclutas','26 min']]},
+  s2:{kind:'series',title:'Los vecinos del parque',rating:'8.3',year:'2023',duration:'2 temporadas',genre:'Comedia · Drama',cast:'Paco, Lola, Simón',plot:'La vida de tres familias de perros en un parque compartido: amores de verano, disputas por el arenero y amistades para siempre.',g:'pv7',episodes:[['T1 E1','Bienvenidos al parque','28 min'],['T1 E2','La fuente','28 min'],['T1 E3','Fotos de perfil','28 min']]},
+  s3:{kind:'series',title:'Reino de bigotes',rating:'8.0',year:'2025',duration:'1 temporada',genre:'Fantástico',cast:'Reina Miau, Sir Bigote',plot:'Un reino de gatos descubre que la antigua alianza con los perros está a punto de romperse por culpa de un collar mágico.',g:'pv5',episodes:[['T1 E1','El collar','42 min'],['T1 E2','La frontera','41 min'],['T1 E3','Dos reinos','45 min']]},
+  s4:{kind:'series',title:'Corgi & Co.',rating:'7.6',year:'2022',duration:'4 temporadas',genre:'Comedia',cast:'Corgi, Peque, Ñoño',plot:'Tres corgis con actitud montan una agencia de detectives en el barrio más tranquilo (y más meticuloso) del mundo.',g:'pv3',episodes:[['T1 E1','El caso del cojín','30 min'],['T1 E2','Corgi al habla','30 min']]},
+  s5:{kind:'series',title:'La mansión del galgo',rating:'7.9',year:'2024',duration:'1 temporada',genre:'Misterio · Drama',cast:'Duque, Hela, Cástor',plot:'Cuando el dueño de una mansión desaparece, su galgo de carreras debe aprender a hablar para resolver el caso.',g:'pv10',episodes:[['T1 E1','La herencia','46 min'],['T1 E2','Huellas en el salón','45 min'],['T1 E3','El jardín cerrado','47 min'],['T1 E4','La verdad','48 min']]},
+  s6:{kind:'series',title:'Pequeños héroes',rating:'8.5',year:'2023',duration:'2 temporadas',genre:'Infantil',cast:'Pipa, Tito, Nube',plot:'Un grupo de cachorros crea una escuela de superhéroes en el patio trasero liderada por una tortuga con mucho carácter.',g:'pv8',episodes:[['T1 E1','La escuela de héroes','22 min'],['T1 E2','Capa y panza','22 min'],['T1 E3','El test de la almohada','22 min']]}
+};
+
+const CONTINUE = [
+  ['m5',62,'Resta 1h 08min'],
+  ['s5',34,'T2 E5 · La verdad'],
+  ['m3',81,'Resta 18 min']
+];
+
+const ROWS_HOME = [
+  ['Recién añadidos',['m1','m5','s3','m2','s6','m7','s1','m4'],false],
+  ['Top películas',['m5','m1','m10','m3','m7','m2'],false],
+  ['Top series',['s1','s6','s2','s3','s5','s4'],false]
+];
+
+const ROWS_MOVIES = [
+  ['Netflix',['m1','m5','m10'],false],
+  ['Disney+',['m3','m9','m4'],false],
+  ['Max',['m10','m7'],false],
+  ['Prime Video',['m2','m6','m8'],false],
+  ['Acción',['m2','m10','m8'],false],
+  ['Animación',['m3','m9'],false],
+  ['Drama',['m6','m1'],false],
+  ['Ciencia ficción',['m5'],false]
+];
+
+const ROWS_SERIES = [
+  ['Netflix',['s1','s3'],false],
+  ['Disney+',['s6','s1'],false],
+  ['Max',['s5'],false],
+  ['Prime Video',['s2','s4'],false],
+  ['Infantil',['s1','s6'],false],
+  ['Drama',['s5','s2'],false],
+  ['Comedia',['s4','s3'],false]
+];
+
+/* ================== Helpers ================== */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+function esc(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function posterHTML(key){
+  const it = ITEMS[key];
+  return `<article class="poster ${it.g}" tabindex="0" role="button" data-open="${key}" aria-label="${esc(it.title)}">
+    <span class="mark">${esc(it.title[0])}</span>
+    <span class="rating">★ ${it.rating}</span>
+    <div class="poster-info"><strong>${esc(it.title)}</strong><small>${it.kind==='movie'?'Película':'Serie'} · ${it.year}</small></div>
+  </article>`;
+}
+
+function wideHTML(key, progress, label){
+  const it = ITEMS[key];
+  return `<article class="wide-card ${it.g}" tabindex="0" role="button" data-open="${key}" aria-label="${esc(it.title)}">
+    <span class="mark">${esc(it.title[0])}</span>
+    <div class="wide-info"><strong>${esc(it.title)}</strong><small>${esc(label)}</small></div>
+    <div class="progress"><span style="width:${progress}%"></span></div>
+  </article>`;
+}
+
+function rowHTML(title, keys){
+  return `<section class="row">
+    <div class="row-head"><h2>${esc(title)}</h2></div>
+    <div class="rail-scroll">${keys.map(posterHTML).join('')}</div>
+  </section>`;
+}
+
+function continueRowHTML(){
+  return `<section class="row">
+    <div class="row-head"><h2>Continuar viendo</h2></div>
+    <div class="rail-scroll">${CONTINUE.map(([k,p,label]) => wideHTML(k,p,label)).join('')}</div>
+  </section>`;
+}
+
+/* ================== Render ================== */
+$('#home-rows').innerHTML = continueRowHTML() + ROWS_HOME.map(([t,keys]) => rowHTML(t,keys)).join('');
+$('#movies-rows').innerHTML = ROWS_MOVIES.map(([t,keys]) => rowHTML(t,keys)).join('');
+$('#series-rows').innerHTML = ROWS_SERIES.map(([t,keys]) => rowHTML(t,keys)).join('');
+
+/* ================== Navegación ================== */
+const authEl = $('#auth');
+const shellEl = $('#shell');
+let currentScreen = 'home';
+
+function showAuth(view){
+  document.body.classList.remove('light');
+  syncThemeUI();
+  shellEl.classList.add('hidden');
+  authEl.classList.remove('hidden');
+  $('#view-login').classList.toggle('hidden', view !== 'login');
+  $('#view-profiles').classList.toggle('hidden', view !== 'profiles');
+  window.scrollTo(0,0);
+}
+
+function enterApp(name){
+  authEl.classList.add('hidden');
+  shellEl.classList.remove('hidden');
+  go('home');
+  if (name) toast('Hola, ' + name + ' · perfil activo');
+}
+
+function go(screen){
+  currentScreen = screen;
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + screen));
+  const navTarget = screen === 'detail' ? null : screen;
+  $$('.nav-btn,.bottom-btn').forEach(b => b.classList.toggle('active', b.dataset.screen === navTarget));
+  $('.screens').scrollTop = 0;
+  $('#live-drawer').classList.remove('open');
+}
+
+/* ================== Detalle ================== */
+let lastScreen = 'home';
+let detailKey = null;
+let detailFav = false;
+
+function openDetail(key){
+  const it = ITEMS[key];
+  if (!it) return;
+  detailKey = key;
+  lastScreen = currentScreen === 'detail' ? lastScreen : currentScreen;
+  detailFav = false;
+
+  const hero = $('#detail-hero');
+  hero.className = 'detail-hero ' + it.g;
+  $('#detail-title').textContent = it.title;
+  $('#detail-meta').innerHTML =
+    `<span class="badge-rating">★ ${it.rating}</span>` +
+    `<span>${it.year}</span>` +
+    `<span>${esc(it.duration)}</span>` +
+    `<span>${it.kind === 'movie' ? 'Película' : 'Serie'}</span>` +
+    `<span>${esc(it.genre)}</span>`;
+  $('#detail-plot').textContent = it.plot;
+  $('#detail-cast').textContent = it.cast;
+  $('#detail-genre').textContent = it.genre;
+  $('#detail-play-label').textContent = it.kind === 'movie' ? 'Reproducir' : 'Ver ahora';
+
+  const seasons = $('#detail-seasons');
+  const list = $('#ep-list');
+  if (it.kind === 'series' && it.episodes){
+    seasons.classList.remove('hidden');
+    list.innerHTML = it.episodes.map(([code,title,dur]) =>
+      `<div class="ep-row">
+        <div class="ep-thumb ${it.g}">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+        <div class="ep-info"><small>${esc(code)}</small><strong>${esc(title)}</strong><span>${esc(dur)}</span></div>
+      </div>`).join('');
+  } else {
+    seasons.classList.add('hidden');
+  }
+
+  const fav = $('#detail-fav');
+  fav.classList.remove('on');
+  fav.innerHTML = '★ <span>Añadir a favoritos</span>';
+
+  go('detail');
+}
+
+$('#detail-back').addEventListener('click', () => go(lastScreen || 'home'));
+
+$('#detail-play').addEventListener('click', () => {
+  if (!detailKey) return;
+  toast('Reproduciendo «' + ITEMS[detailKey].title + '» · demo');
+});
+
+$('#detail-fav').addEventListener('click', (e) => {
+  detailFav = !detailFav;
+  const fav = e.currentTarget;
+  fav.classList.toggle('on', detailFav);
+  fav.innerHTML = '★ <span>' + (detailFav ? 'En favoritos' : 'Añadir a favoritos') + '</span>';
+  toast(detailFav ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+});
+
+/* ================== Login / perfiles ================== */
+$('#login-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const btn = $('#login-btn');
+  const span = btn.querySelector('span');
+  btn.disabled = true;
+  span.textContent = 'Conectando…';
+  setTimeout(() => {
+    btn.disabled = false;
+    span.textContent = 'Conectar';
+    showAuth('profiles');
+  }, 700);
+});
+
+$('#add-profile').addEventListener('click', () => toast('Máximo 3 perfiles en esta demo'));
+
+/* ================== Tema e idioma ================== */
+const themeSwitch = $('#theme-switch');
+const themeLabel = $('#theme-label');
+let darkTheme = true;
+
+function syncThemeUI(){
+  darkTheme = !document.body.classList.contains('light');
+  themeSwitch.classList.toggle('on', darkTheme);
+  themeLabel.textContent = darkTheme ? 'Oscuro' : 'Claro';
+}
+
+$('#theme-row').addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  syncThemeUI();
+});
+
+$('#lang-chips').addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-lang]');
+  if (!chip) return;
+  e.stopPropagation();
+  $$('#lang-chips .chip').forEach(c => c.classList.toggle('active', c === chip));
+  toast('Idioma cambiado a ' + chip.textContent);
+});
+
+$('#pin-row').addEventListener('click', () => toast('Configura tu PIN de 4 dígitos · demo'));
+$('#update-row').addEventListener('click', () => toast('Estás en la última versión (1.0.0)'));
+$('#update-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  toast('Buscando actualizaciones… estás al día');
+});
+
+/* ================== TV en vivo ================== */
+const CHANNELS = [
+  {n:'101',name:'Perrillos Noticias',cat:'Noticias',prog:'El mundo según Milo',time:'21:00 – 22:00',logo:'PN'},
+  {n:'102',name:'Corgi Sports',cat:'Deportes',prog:'Liga Canina: la final',time:'21:30 – 23:00',logo:'CS'},
+  {n:'103',name:'Cine Hueso',cat:'Cine',prog:'Noche de ladridos',time:'20:45 – 22:30',logo:'CH'},
+  {n:'104',name:'Patitas TV',cat:'Infantil',prog:'Cachorros al rescate',time:'21:00 – 21:25',logo:'PT'},
+  {n:'105',name:'Doggo Music',cat:'Música',prog:'Top aullidos',time:'21:00 – 22:00',logo:'DM'},
+  {n:'106',name:'Mundo Animal',cat:'Documental',prog:'Grandes rastreadores',time:'20:00 – 22:00',logo:'MA'},
+  {n:'107',name:'Perrillos Cine',cat:'Cine',prog:'Huellas en Marte',time:'21:15 – 23:10',logo:'PC'},
+  {n:'108',name:'La Jauría',cat:'Series',prog:'Patrulla Perruna · T3',time:'21:00 – 21:45',logo:'LJ'}
+];
+let chIndex = 0;
+let favSet = new Set([0,3]);
+let filterCat = 'Todos';
+let paused = false;
+
+function renderChannels(){
+  const list = $('#channel-list');
+  const rows = CHANNELS.map((c,i) => ({...c, i}))
+    .filter(c => filterCat === 'Todos'
+      || (filterCat === 'Favoritos' ? favSet.has(c.i) : c.cat === filterCat));
+  list.innerHTML = rows.length ? rows.map(c =>
+    `<button class="ch-item ${c.i === chIndex ? 'active' : ''}" data-ch="${c.i}">
+      <span class="ch-num">${c.n}</span>
+      <span class="ch-logo">${c.logo}</span>
+      <span class="ch-text"><strong>${esc(c.name)}</strong><small>${esc(c.prog)}</small></span>
+    </button>`).join('')
+    : `<p style="padding:18px;font-size:13px;color:var(--muted-text)">Sin canales en esta categoría</p>`;
+}
+
+function setChannel(i){
+  chIndex = (i + CHANNELS.length) % CHANNELS.length;
+  const c = CHANNELS[chIndex];
+  $('#live-name').textContent = c.name;
+  $('#live-num').textContent = 'Canal ' + c.n;
+  $('#live-epg').textContent = 'Ahora: ' + c.prog;
+  $('#live-time').textContent = c.time;
+  $('#live-logo').textContent = c.logo;
+  $('#live-fav').classList.toggle('active', favSet.has(chIndex));
+  renderChannels();
+}
+
+$('#channel-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-ch]');
+  if (!btn) return;
+  setChannel(Number(btn.dataset.ch));
+  if (window.innerWidth <= 900) $('#live-drawer').classList.remove('open');
+});
+
+$('#live-cats').addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-cat]');
+  if (!chip) return;
+  filterCat = chip.dataset.cat;
+  $$('#live-cats .chip').forEach(c => c.classList.toggle('active', c === chip));
+  renderChannels();
+});
+
+$$('[data-zap]').forEach(btn => btn.addEventListener('click', () => {
+  setChannel(chIndex + Number(btn.dataset.zap));
+  toast(CHANNELS[chIndex].name);
+}));
+
+$('#live-play').addEventListener('click', () => {
+  paused = !paused;
+  $('#live-stage').classList.toggle('paused', paused);
+  $('#ico-pause').classList.toggle('hidden', paused);
+  $('#ico-play').classList.toggle('hidden', !paused);
+});
+
+$('#live-fav').addEventListener('click', () => {
+  if (favSet.has(chIndex)) favSet.delete(chIndex); else favSet.add(chIndex);
+  $('#live-fav').classList.toggle('active', favSet.has(chIndex));
+  renderChannels();
+  toast(favSet.has(chIndex) ? 'Canal en favoritos' : 'Canal quitado de favoritos');
+});
+
+$('#drawer-toggle').addEventListener('click', () => $('#live-drawer').classList.add('open'));
+$('#drawer-close').addEventListener('click', () => $('#live-drawer').classList.remove('open'));
+
+/* ================== Delegación global ================== */
+document.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-open]');
+  if (open){ openDetail(open.dataset.open); return; }
+
+  const nav = e.target.closest('[data-screen]');
+  if (nav){ go(nav.dataset.screen); return; }
+
+  const auth = e.target.closest('[data-auth]');
+  if (auth){ showAuth(auth.dataset.auth); return; }
+
+  const enter = e.target.closest('[data-enter]');
+  if (enter){ enterApp(enter.dataset.enter); return; }
+
+  const play = e.target.closest('[data-play]');
+  if (play){ toast('Reproduciendo «' + play.dataset.play + '» · demo'); }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = e.target.closest && e.target.closest('[data-open]');
+  if (card){
+    e.preventDefault();
+    openDetail(card.dataset.open);
+  }
+});
+
+/* ================== Init ================== */
+setChannel(0);
+syncThemeUI();
+
+const boot = location.hash.replace('#', '');
+const bootScreens = ['home', 'live', 'movies', 'series', 'settings'];
+if (boot === 'app') {
+  enterApp('Ana');
+} else if (bootScreens.includes(boot)) {
+  enterApp(null);
+  go(boot);
+}
+</script>
+</body>
+</html>
