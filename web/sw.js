@@ -1,5 +1,5 @@
-const CACHE = 'perrillos-shell-v2';
-const SHELL = new Set(['/', '/index.html', '/app.js', '/style.css', '/manifest.webmanifest']);
+const CACHE = 'perrillos-shell-v3';
+const SHELL_NAMES = new Set(['index.html', 'app.js', 'style.css', 'manifest.webmanifest']);
 const ASSETS = [
   './',
   './index.html',
@@ -16,7 +16,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -36,7 +36,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/proxy') || url.pathname.endsWith('/healthz')) return;
 
-  const isShell = req.mode === 'navigate' || SHELL.has(url.pathname);
+  const base = url.pathname.split('/').pop();
+  const isShell = req.mode === 'navigate' || SHELL_NAMES.has(base);
 
   if (isShell) {
     event.respondWith(
