@@ -266,6 +266,9 @@ async function detectProxy() {
 function setAccount(session) {
   state.session = session;
   state.accountKey = hash(`${session.server}|${session.user}`);
+  state.streamBase = store.get('streamBase:' + state.accountKey, null);
+  state.liveBase = store.get('liveBase:' + state.accountKey, null);
+  state.detailBase = store.get('detailBase:' + state.accountKey, null);
 }
 function loadProfiles() {
   const key = 'profiles:' + state.accountKey;
@@ -323,6 +326,7 @@ async function doLogin(ev) {
       err.hidden = false;
       return;
     }
+    applyServerInfo(data);
     const remember = $('#inRemember').checked;
     store.set('lastLogin', { server, user });
     if (remember) store.set('session', { server, user, pass, remember: true });
@@ -962,9 +966,79 @@ function runSearch(raw) {
 
 /* ---------------- stream urls ---------------- */
 const enc = encodeURIComponent;
-function liveUrl(ch) { return `${state.session.server}/live/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ch.id)}.m3u8`; }
-function movieUrl(m) { return `${state.session.server}/movie/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(m.id)}.${m.ext || 'mp4'}`; }
-function episodeUrl(ep) { return `${state.session.server}/series/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ep.id)}.${ep.ext || 'mp4'}`; }
+function mediaBase() { return state.liveBase || state.streamBase || state.session.server; }
+function liveUrl(ch) { return `${mediaBase()}/live/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ch.id)}.m3u8`; }
+function movieUrl(m) { return `${mediaBase()}/movie/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(m.id)}.${m.ext || 'mp4'}`; }
+function episodeUrl(ep) { return `${mediaBase()}/series/${enc(state.session.user)}/${enc(state.session.pass)}/${enc(ep.id)}.${ep.ext || 'mp4'}`; }
+
+function applyServerInfo(data) {
+  const si = data && (data.server_info || (data.user_info && data.user_info.server_info));
+  if (!si || !si.url) return;
+  const host = String(si.url).trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  if (!host) return;
+  let proto = String(si.server_protocol || '').toLowerCase();
+  if (proto !== 'https' && proto !== 'http') proto = location.protocol === 'https:' ? 'https' : 'http';
+  const port = String(si.https_port || si.port || '').trim();
+  const def = proto === 'https' ? '443' : '80';
+  const hasPort = /:\d+$/.test(host);
+  const base = `${proto}://${host}${!hasPort && port && port !== def ? ':' + port : ''}`;
+  if (state.streamBase !== base) {
+    state.streamBase = base;
+    state.liveBase = null;
+    store.del('liveBase:' + state.accountKey);
+  }
+  store.set('streamBase:' + state.accountKey, base);
+}
+
+async function refreshServerInfo() {
+  if (!state.session) return;
+  try { applyServerInfo(await httpJson(apiUrl({}))); } catch {}
+}
+
+function streamBases() {
+  const out = [];
+  const add = (b) => {
+    b = String(b || '').replace(/\/+$/, '');
+    if (b && !out.includes(b)) out.push(b);
+  };
+  add(state.streamBase);
+  add(state.session.server);
+  try {
+    const host = new URL(state.session.server).hostname;
+    for (const p of ['25461', '8080']) {
+      add(`http://${host}:${p}`);
+      add(`https://${host}:${p}`);
+    }
+  } catch {}
+  return out;
+}
+
+async function verifyStream(u) {
+  try {
+    const r = await fetch('probe?url=' + encodeURIComponent(u), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (!d || !d.status || d.status >= 400) return false;
+    const ct = String(d.contentType || '').toLowerCase();
+    return /mpegurl|video/.test(ct) || /^#EXTM3U/.test(d.head || '');
+  } catch { return false; }
+}
+
+async function resolveLiveUrl(item) {
+  const s = state.session;
+  const path = `/live/${enc(s.user)}/${enc(s.pass)}/${enc(item.id)}.m3u8`;
+  if (state.liveBase) return state.liveBase + path;
+  if (!state.hasProxy) return s.server + path;
+  for (const base of streamBases()) {
+    const u = base + path;
+    if (await verifyStream(u)) {
+      state.liveBase = base;
+      store.set('liveBase:' + state.accountKey, base);
+      return u;
+    }
+  }
+  return s.server + path;
+}
 
 /* ---------------- details ---------------- */
 const OPENERS = {};
@@ -1146,10 +1220,7 @@ async function openPlayer(queue, index, mode) {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {}); } catch {}
 }
 function resolveItemUrl(item, isLive) {
-  const raw = isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
-  P.rawUrl = raw;
-  if (state.hasProxy) return `hlsp?url=${encodeURIComponent(raw)}`;
-  return secureStream(raw);
+  return isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
 }
 function secureStream(u) {
   return (location.protocol === 'https:' && u.startsWith('http://')) ? 'https://' + u.slice(7) : u;
@@ -1164,7 +1235,9 @@ async function attachSource(item, isLive) {
   video.pause();
   video.removeAttribute('src');
   video.load();
-  const url = resolveItemUrl(item, isLive);
+  const raw = isLive ? await resolveLiveUrl(item) : resolveItemUrl(item, false);
+  P.rawUrl = raw;
+  const url = state.hasProxy ? `hlsp?url=${encodeURIComponent(raw)}` : secureStream(raw);
   P.currentUrl = url;
   P.currentKey = isLive ? null : (item.seriesId ? `ep:${item.id}` : `movie:${item.id}`);
   const canNativeHls = video.canPlayType('application/vnd.apple.mpegurl');
@@ -1205,7 +1278,7 @@ async function playMovie(m) {
 function playLive(ch) {
   const list = liveFiltered().length ? liveFiltered() : state.lib.live;
   const idx = Math.max(0, list.findIndex(c => c.id === ch.id));
-  const queue = list.map(c => ({ id: c.id, name: c.name, num: c.num, icon: c.icon, url: liveUrl(c) }));
+  const queue = list.map(c => ({ id: c.id, name: c.name, num: c.num, icon: c.icon }));
   openPlayer(queue, idx, 'live');
 }
 function seekBy(delta) {
@@ -1382,7 +1455,7 @@ function renderSettings() {
   $('#setKids').checked = !!state.profile.kids;
   $('#setPinState').textContent = state.profile.pin ? t('pinActive') : t('pinNone');
   $('#setLang').value = state.settings.lang;
-  $('#setVersion').textContent = 'web 1.0.2';
+  $('#setVersion').textContent = 'web 1.0.3';
 }
 
 /* ---------------- install ---------------- */
@@ -1546,6 +1619,7 @@ async function boot() {
       setAccount(saved);
       loadProfiles();
       showProfiles();
+      refreshServerInfo();
     } else {
       showLogin();
     }
