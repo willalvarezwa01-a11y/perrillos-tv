@@ -11,6 +11,14 @@ import { Readable } from 'node:stream';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
 const UA = 'VLC/3.0.20 LibVLC/3.0.20';
+const UA_WEB = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+
+function requestUa(url) {
+  const k = url.searchParams.get('ua');
+  if (k === 'web') return UA_WEB;
+  if (k === 'none') return '';
+  return UA;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -53,10 +61,15 @@ function parseTarget(url) {
   return { target };
 }
 
-async function upstreamFetch(target, req) {
-  const headers = { 'user-agent': UA };
+async function upstreamFetch(target, req, ua, timeoutMs) {
+  const headers = {};
+  if (ua !== '') headers['user-agent'] = ua || UA;
   if (req.headers.range) headers.range = req.headers.range;
-  return fetch(target, { headers, redirect: 'follow' });
+  return fetch(target, {
+    headers,
+    redirect: 'follow',
+    signal: AbortSignal.timeout(timeoutMs || 20000)
+  });
 }
 
 async function handleProxy(req, res, url) {
@@ -65,7 +78,7 @@ async function handleProxy(req, res, url) {
 
   let upstream;
   try {
-    upstream = await upstreamFetch(target, req);
+    upstream = await upstreamFetch(target, req, requestUa(url));
   } catch (e) {
     return send(res, 502, 'proxy error: ' + (e && e.message ? e.message : 'unknown'));
   }
@@ -92,9 +105,10 @@ async function handleHls(req, res, url) {
   const parsed = parseTarget(url);
   if (parsed.error) return send(res, 400, parsed.error);
   let target = parsed.target;
+  const ua = requestUa(url);
 
   const tryFetch = async (t) => {
-    try { return await upstreamFetch(t, req); } catch { return null; }
+    try { return await upstreamFetch(t, req, ua); } catch { return null; }
   };
   const swapScheme = (t) => {
     const alt = new URL(t.href);
@@ -179,7 +193,7 @@ async function handleProbe(req, res, url) {
 
   let upstream;
   try {
-    upstream = await upstreamFetch(target, req);
+    upstream = await upstreamFetch(target, req, requestUa(url), 6000);
   } catch (e) {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
     return res.end(JSON.stringify({ ok: false, error: String(e && e.message || e) }));
