@@ -1369,7 +1369,7 @@ function renderSettings() {
   $('#setKids').checked = !!state.profile.kids;
   $('#setPinState').textContent = state.profile.pin ? t('pinActive') : t('pinNone');
   $('#setLang').value = state.settings.lang;
-  $('#setVersion').textContent = 'web 1.0.0';
+  $('#setVersion').textContent = 'web 1.0.1';
 }
 
 /* ---------------- install ---------------- */
@@ -1478,10 +1478,21 @@ function wire() {
   });
   $('#btnSetPin').addEventListener('click', openPinSetup);
   $('#pinRemove').addEventListener('click', clearPin);
-  $('#btnClearCache').addEventListener('click', () => {
+  $('#btnClearCache').addEventListener('click', async () => {
     Object.keys(localStorage).filter(k => k.startsWith('cache:')).forEach(k => store.del(k));
     resetLibs();
+    try {
+      if ('caches' in window) {
+        const ks = await caches.keys();
+        await Promise.all(ks.map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+    } catch {}
     toast('OK');
+    setTimeout(() => location.reload(), 500);
   });
 
   window.addEventListener('hashchange', () => {
