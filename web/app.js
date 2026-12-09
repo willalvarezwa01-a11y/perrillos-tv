@@ -23,6 +23,7 @@ const I18N = {
     play: 'Reproducir', favorite: 'Favorito', details: 'Detalles',
     continueWatching: 'Continuar viendo', favoritesRow: 'Tus favoritos',
     playbackError: 'No se pudo reproducir', errorAuth: 'Usuario o contraseña incorrectos.',
+    liveHint: 'El panel rechazó el canal o el navegador lo bloqueó. Si todos fallan, usa la app Android o la versión con proxy.',
     errorCors: 'No se pudo conectar con el panel (posible bloqueo del navegador). Usa la app con el servidor incluido (start-server) o revisa la URL.',
     errorNetwork: 'Sin conexión con el servidor.', errorGeneric: 'Algo salió mal. Inténtalo de nuevo.',
     loading: 'Cargando…', liveLabel: 'EN VIVO', season: 'Temporada {n}', episode: 'T{n} E{m}',
@@ -62,6 +63,7 @@ const I18N = {
     play: 'Play', favorite: 'Favorite', details: 'Details',
     continueWatching: 'Continue watching', favoritesRow: 'Your favorites',
     playbackError: 'Playback failed', errorAuth: 'Wrong username or password.',
+    liveHint: 'The panel rejected the channel or the browser blocked it. If all fail, use the Android app or the proxied version.',
     errorCors: 'Could not reach the panel (browser blocked the request). Use the bundled server (start-server) or check the URL.',
     errorNetwork: 'Cannot reach the server.', errorGeneric: 'Something went wrong. Try again.',
     loading: 'Loading…', liveLabel: 'LIVE', season: 'Season {n}', episode: 'S{n} E{m}',
@@ -101,6 +103,7 @@ const I18N = {
     play: 'Reproduzir', favorite: 'Favorito', details: 'Detalhes',
     continueWatching: 'Continuar assistindo', favoritesRow: 'Seus favoritos',
     playbackError: 'Falha na reprodução', errorAuth: 'Usuário ou senha incorretos.',
+    liveHint: 'O painel recusou o canal ou o navegador bloqueou. Se todos falharem, use o app Android ou a versão com proxy.',
     errorCors: 'Não foi possível falar com o painel (bloqueio do navegador). Use o servidor incluído (start-server) ou revise a URL.',
     errorNetwork: 'Sem conexão com o servidor.', errorGeneric: 'Algo deu errado. Tente de novo.',
     loading: 'Carregando…', liveLabel: 'AO VIVO', season: 'Temporada {n}', episode: 'T{n} E{m}',
@@ -1140,8 +1143,11 @@ async function openPlayer(queue, index, mode) {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {}); } catch {}
 }
 function resolveItemUrl(item, isLive) {
-  if (isLive) return item.url || liveUrl(item);
-  return item.url || item.customUrl || movieOrEpUrl(item);
+  const u = isLive ? (item.url || liveUrl(item)) : (item.url || item.customUrl || movieOrEpUrl(item));
+  return secureStream(u);
+}
+function secureStream(u) {
+  return (location.protocol === 'https:' && u.startsWith('http://')) ? 'https://' + u.slice(7) : u;
 }
 function movieOrEpUrl(item) {
   if (item.seriesId) return episodeUrl(item);
@@ -1154,6 +1160,7 @@ async function attachSource(item, isLive) {
   video.removeAttribute('src');
   video.load();
   const url = resolveItemUrl(item, isLive);
+  P.currentUrl = url;
   P.currentKey = isLive ? null : (item.seriesId ? `ep:${item.id}` : `movie:${item.id}`);
   const canNativeHls = video.canPlayType('application/vnd.apple.mpegurl');
   if (isLive && !canNativeHls) {
@@ -1257,11 +1264,15 @@ video.addEventListener('error', () => {
   if (P.hls) { playerError(t('playbackError')); return; }
   const item = P.queue[P.index];
   const ext = (item && item.ext || '').toLowerCase();
+  const code = (video.error && video.error.code) || 0;
+  let host = '';
+  try { host = new URL(P.currentUrl || '').host; } catch {}
   let msg = t('playbackError') + '. ';
   if (P.mode === 'vod') {
     if (['mkv','avi','wmv','mov','flv'].includes(ext)) msg += `Formato .${ext} no compatible con este navegador. Prueba la app Android de Perrillos TV.`;
     else msg += 'Revisa tu conexión o prueba otro contenido.';
-  } else msg += 'Revisa la conexión con el panel.';
+  } else msg += t('liveHint');
+  if (host) msg += ` [${host} · ${code || '?'}]`;
   playerError(msg);
 });
 video.addEventListener('stalled', () => playerSpinner(true));
