@@ -36,7 +36,8 @@ const I18N = {
     installAndroidLead: 'Instala la app desde tu navegador:',
     installAndroidStep1: 'Abre el menú del navegador (⋮).',
     installAndroidStep2: 'Toca «Instalar aplicación» o «Añadir a inicio».',
-    installDesktopLead: 'Abre este enlace en el navegador de tu iPhone (Safari) para instalarla:',
+    installAndroidStep3: 'En algunos celulares aparece como «Añadir a pantalla principal».',
+    installDesktopLead: 'Instálala desde Chrome o Edge en tu PC:',
     installNow: 'Instalar ahora', shareLink: 'Compartir enlace', copyLink: 'Copiar enlace', copied: 'Enlace copiado',
     installed: '¡Ya está instalada! Busca el ícono de Perrillos en tu pantalla de inicio.',
     pinPrompt: 'Escribe un PIN de 4 dígitos para este perfil:', pinInvalid: 'El PIN debe tener 4 dígitos.',
@@ -76,7 +77,8 @@ const I18N = {
     installAndroidLead: 'Install the app from your browser:',
     installAndroidStep1: 'Open the browser menu (⋮).',
     installAndroidStep2: 'Tap “Install app” or “Add to Home screen”.',
-    installDesktopLead: 'Open this link in your iPhone browser (Safari) to install it:',
+    installAndroidStep3: 'On some phones it appears as “Add to Home screen”.',
+    installDesktopLead: 'Install it from Chrome or Edge on your PC:',
     installNow: 'Install now', shareLink: 'Share link', copyLink: 'Copy link', copied: 'Link copied',
     installed: "It's already installed! Look for the Perrillos icon on your home screen.",
     pinPrompt: 'Enter a 4-digit PIN for this profile:', pinInvalid: 'PIN must have 4 digits.',
@@ -116,7 +118,8 @@ const I18N = {
     installAndroidLead: 'Instale o app pelo navegador:',
     installAndroidStep1: 'Abra o menu do navegador (⋮).',
     installAndroidStep2: 'Toque em “Instalar app” ou “Adicionar à tela inicial”.',
-    installDesktopLead: 'Abra este link no navegador do iPhone (Safari) para instalar:',
+    installAndroidStep3: 'Em alguns celulares aparece como “Adicionar à tela inicial”.',
+    installDesktopLead: 'Instale pelo Chrome ou Edge no seu PC:',
     installNow: 'Instalar agora', shareLink: 'Compartilhar link', copyLink: 'Copiar link', copied: 'Link copiado',
     installed: 'Já está instalado! Procure o ícone Perrillos na tela inicial.',
     pinPrompt: 'Digite um PIN de 4 dígitos para este perfil:', pinInvalid: 'O PIN deve ter 4 dígitos.',
@@ -1389,6 +1392,9 @@ function isStandalone() {
 function isIOS() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
+function isAndroid() {
+  return /android/i.test(navigator.userAgent);
+}
 function shareUrl() { return location.href.split('#')[0]; }
 async function copyLink() {
   const url = shareUrl();
@@ -1422,18 +1428,21 @@ function openInstall() {
     b2.addEventListener('click', copyLink);
     actions.append(b1, b2);
   } else {
-    body.innerHTML = `<p>${t('installAndroidLead')}</p><ol>
+    const lead = isAndroid() ? t('installAndroidLead') : t('installDesktopLead');
+    body.innerHTML = `<p>${lead}</p><ol>
       <li>${t('installAndroidStep1')}</li>
-      <li>${t('installAndroidStep2')}</li></ol>
-      <p class="share-link">${t('installDesktopLead')}<br>${shareUrl()}</p>`;
+      <li>${t('installAndroidStep2')}</li>
+      ${isAndroid() ? `<li>${t('installAndroidStep3')}</li>` : ''}</ol>
+      ${isAndroid() ? '' : `<p class="share-link">${shareUrl()}</p>`}`;
     if (state.deferredInstall) {
       const b = document.createElement('button');
       b.className = 'btn primary';
       b.textContent = t('installNow');
       b.addEventListener('click', async () => {
         state.deferredInstall.prompt();
-        try { await state.deferredInstall.userChoice; } catch {}
-        state.deferredInstall = null;
+        let outcome = '';
+        try { outcome = (await state.deferredInstall.userChoice).outcome; } catch {}
+        if (outcome === 'accepted') state.deferredInstall = null;
         $('#modalInstall').hidden = true;
       });
       actions.appendChild(b);
