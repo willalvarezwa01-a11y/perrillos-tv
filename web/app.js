@@ -24,7 +24,8 @@ const I18N = {
     continueWatching: 'Continuar viendo', favoritesRow: 'Tus favoritos',
     playbackError: 'No se pudo reproducir', errorAuth: 'Usuario o contraseña incorrectos.',
     liveHint: 'El panel rechazó el canal o el navegador lo bloqueó. Si todos fallan, usa la app Android o la versión con proxy.',
-    errorCors: 'No se pudo conectar con el panel (posible bloqueo del navegador). Usa la app con el servidor incluido (start-server) o revisa la URL.',
+    staticLiveHint: 'Estás en la versión sin servidor (GitHub Pages). Para TV en vivo abre https://perrillos-tv-wa01.onrender.com en Safari/Chrome, o instala la app desde ahí.',
+    errorCors: 'No se pudo conectar con el panel desde esta dirección. Abre https://perrillos-tv-wa01.onrender.com — esa versión incluye el servidor y no tiene bloqueos.',
     errorNetwork: 'Sin conexión con el servidor.', errorGeneric: 'Algo salió mal. Inténtalo de nuevo.',
     loading: 'Cargando…', liveLabel: 'EN VIVO', season: 'Temporada {n}', episode: 'T{n} E{m}',
     installTitle: 'Instalar Perrillos TV',
@@ -65,7 +66,8 @@ const I18N = {
     continueWatching: 'Continue watching', favoritesRow: 'Your favorites',
     playbackError: 'Playback failed', errorAuth: 'Wrong username or password.',
     liveHint: 'The panel rejected the channel or the browser blocked it. If all fail, use the Android app or the proxied version.',
-    errorCors: 'Could not reach the panel (browser blocked the request). Use the bundled server (start-server) or check the URL.',
+    staticLiveHint: 'You are on the version without the server (GitHub Pages). For live TV open https://perrillos-tv-wa01.onrender.com in Safari/Chrome, or install the app from there.',
+    errorCors: 'Could not reach the panel from this address. Open https://perrillos-tv-wa01.onrender.com — that version includes the server and has no blocks.',
     errorNetwork: 'Cannot reach the server.', errorGeneric: 'Something went wrong. Try again.',
     loading: 'Loading…', liveLabel: 'LIVE', season: 'Season {n}', episode: 'S{n} E{m}',
     installTitle: 'Install Perrillos TV',
@@ -106,7 +108,8 @@ const I18N = {
     continueWatching: 'Continuar assistindo', favoritesRow: 'Seus favoritos',
     playbackError: 'Falha na reprodução', errorAuth: 'Usuário ou senha incorretos.',
     liveHint: 'O painel recusou o canal ou o navegador bloqueou. Se todos falharem, use o app Android ou a versão com proxy.',
-    errorCors: 'Não foi possível falar com o painel (bloqueio do navegador). Use o servidor incluído (start-server) ou revise a URL.',
+    staticLiveHint: 'Você está na versão sem servidor (GitHub Pages). Para TV ao vivo abra https://perrillos-tv-wa01.onrender.com no Safari/Chrome, ou instale o app por lá.',
+    errorCors: 'Não foi possível falar com o painel por este endereço. Abra https://perrillos-tv-wa01.onrender.com — essa versão inclui o servidor e não tem bloqueios.',
     errorNetwork: 'Sem conexão com o servidor.', errorGeneric: 'Algo deu errado. Tente de novo.',
     loading: 'Carregando…', liveLabel: 'AO VIVO', season: 'Temporada {n}', episode: 'T{n} E{m}',
     installTitle: 'Instalar Perrillos TV',
@@ -1447,7 +1450,7 @@ video.addEventListener('error', () => {
   if (P.mode === 'vod') {
     if (['mkv','avi','wmv','mov','flv'].includes(ext)) msg += `Formato .${ext} no compatible con este navegador. Prueba la app Android de Perrillos TV.`;
     else msg += 'Revisa tu conexión o prueba otro contenido.';
-  } else msg += t('liveHint');
+  } else msg += state.hasProxy ? t('liveHint') : t('staticLiveHint');
   if (host) msg += ` [${host} · ${code || '?'}]`;
   playerError(msg);
   if (state.hasProxy && P.rawUrl) {
@@ -1553,7 +1556,7 @@ function renderSettings() {
   $('#setKids').checked = !!state.profile.kids;
   $('#setPinState').textContent = state.profile.pin ? t('pinActive') : t('pinNone');
   $('#setLang').value = state.settings.lang;
-  $('#setVersion').textContent = 'web 1.0.4';
+  $('#setVersion').textContent = 'web 1.0.5';
 }
 
 /* ---------------- install ---------------- */
@@ -1723,7 +1726,7 @@ async function boot() {
     }
   });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js?v=6').catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=7').catch(() => {});
   }
 }
 
