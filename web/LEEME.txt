@@ -1,6 +1,15 @@
 PERRILLOS TV - VERSION WEB (iPhone / Android / PC)
 ==================================================
 
+SI LA TV EN VIVO NO CARGA: USA TU LISTA M3U
+-------------------------------------------
+En la pantalla de inicio toca la pestaña "Lista M3U" y pega el
+enlace M3U de tu panel (el que termina en type=m3u_plus, por
+ejemplo .../get.php?username=USUARIO&password=CLAVE&type=m3u_plus&output=m3u8).
+La app lee canales, peliculas y series directo de esa lista, con la
+direccion real de cada canal. Igual funciona la pestaña "Xtream Codes"
+con servidor, usuario y contrasena.
+
 COMO USARLA EN TU RED (iPhone en el mismo WiFi que la PC)
 ---------------------------------------------------------
 1. Doble clic en "start-server.bat" (necesita Node.js instalado).
@@ -14,6 +23,17 @@ COMO USARLA EN TU RED (iPhone en el mismo WiFi que la PC)
 
 Nota: deja la ventana del servidor abierta mientras la usas.
 El servidor incluye un proxy que evita los bloqueos CORS del panel.
+
+USARLA EN ANDROID (Chrome)
+--------------------------
+1. Abre la URL de la app en Chrome (la de tu PC en el mismo WiFi o la
+   de Render si ya la publicaste).
+2. Chrome muestra el boton "Instalar aplicacion" (o en el menu (tres
+   puntos) > "Instalar aplicacion" / "Anadir a pantalla principal").
+3. Queda con icono de Perrillos, pantalla completa y sin barra del
+   navegador, igual que una app normal.
+En Android la TV en vivo se reproduce con hls.js; MP4/HLS funcionan,
+MKV/AVI no (para esos usa la app Android nativa).
 
 USARLA EN CUALQUIER LUGAR (fuera de casa)
 -----------------------------------------
