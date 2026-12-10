@@ -7,9 +7,6 @@ const I18N = {
   es: {
     tagline: 'Buenas historias también ladran',
     welcome: 'Bienvenido', loginSubtitle: 'Conecta tu cuenta Xtream',
-    tabXtream: 'Xtream Codes', tabM3u: 'Lista M3U', m3uUrl: 'Enlace de la lista M3U',
-    m3uHint: 'Pega el enlace M3U de tu panel (el que empieza con /get.php y termina en type=m3u_plus). Carga canales, películas y series directo desde esa lista.',
-    m3uInvalid: 'La lista M3U no respondió o no es válida. Revisa el enlace.',
     server: 'Servidor', user: 'Usuario', pass: 'Contraseña', remember: 'Recordar cuenta',
     connect: 'Conectar', connecting: 'Conectando…', installApp: 'Instalar app', powered: 'Powered by CodeMaster',
     whoIsWatching: '¿Quién está viendo?', addProfile: 'Añadir perfil', changeAccount: 'Cambiar cuenta',
@@ -52,9 +49,6 @@ const I18N = {
   en: {
     tagline: 'Good stories bark too',
     welcome: 'Welcome', loginSubtitle: 'Connect your Xtream account',
-    tabXtream: 'Xtream Codes', tabM3u: 'M3U list', m3uUrl: 'M3U playlist URL',
-    m3uHint: 'Paste your panel M3U link (the one starting with /get.php and ending in type=m3u_plus). Channels, movies and series load straight from that list.',
-    m3uInvalid: 'The M3U list did not respond or is not valid. Check the link.',
     server: 'Server', user: 'Username', pass: 'Password', remember: 'Remember account',
     connect: 'Connect', connecting: 'Connecting…', installApp: 'Install app', powered: 'Powered by CodeMaster',
     whoIsWatching: 'Who is watching?', addProfile: 'Add profile', changeAccount: 'Change account',
@@ -97,9 +91,6 @@ const I18N = {
   pt: {
     tagline: 'Boas histórias também latem',
     welcome: 'Bem-vindo', loginSubtitle: 'Conecte sua conta Xtream',
-    tabXtream: 'Xtream Codes', tabM3u: 'Lista M3U', m3uUrl: 'Link da lista M3U',
-    m3uHint: 'Cole o link M3U do seu painel (o que começa com /get.php e termina em type=m3u_plus). Canais, filmes e séries carregam direto dessa lista.',
-    m3uInvalid: 'A lista M3U não respondeu ou não é válida. Revise o link.',
     server: 'Servidor', user: 'Usuário', pass: 'Senha', remember: 'Lembrar conta',
     connect: 'Conectar', connecting: 'Conectando…', installApp: 'Instalar app', powered: 'Powered by CodeMaster',
     whoIsWatching: 'Quem está assistindo?', addProfile: 'Adicionar perfil', changeAccount: 'Trocar conta',
@@ -192,8 +183,6 @@ const state = {
   liveBase: null,
   liveCfg: null,
   streamUa: 'vlc',
-  m3uMode: false,
-  loginMode: 'xtream',
   profiles: [],
   profile: null,
   settings: store.get('settings', { lang: 'es' }),
@@ -283,8 +272,7 @@ async function detectProxy() {
 /* ---------------- account / profiles ---------------- */
 function setAccount(session) {
   state.session = session;
-  state.m3uMode = !!(session && session.m3u);
-  state.accountKey = state.m3uMode ? hash('m3u|' + session.m3u) : hash(`${session.server}|${session.user}`);
+  state.accountKey = hash(`${session.server}|${session.user}`);
   state.streamBase = store.get('streamBase:' + state.accountKey, null);
   state.liveBase = store.get('liveBase:' + state.accountKey, null);
   state.liveCfg = store.get('liveCfg:' + state.accountKey, null);
@@ -323,54 +311,10 @@ function normalizeServer(input) {
   try { new URL(s); return s; } catch { return null; }
 }
 
-function setLoginMode(mode) {
-  state.loginMode = mode === 'm3u' ? 'm3u' : 'xtream';
-  const m = state.loginMode === 'm3u';
-  $('#tabXtream').classList.toggle('active', !m);
-  $('#tabM3u').classList.toggle('active', m);
-  for (const [sel, on] of [['#fieldServer', !m], ['#fieldUser', !m], ['#fieldPass', !m]]) {
-    const el = $(sel);
-    el.hidden = !on;
-    el.querySelector('input').required = on;
-  }
-  $('#fieldM3u').hidden = !m;
-  $('#fieldM3u').querySelector('input').required = m;
-  $('#m3uHint').hidden = !m;
-}
-
 async function doLogin(ev) {
   ev.preventDefault();
   const err = $('#loginError');
   err.hidden = true;
-  const btn = $('#btnLogin');
-  if (state.loginMode === 'm3u') {
-    let m3u = ($('#inM3u').value || '').trim();
-    if (m3u && !/^https?:\/\//i.test(m3u)) m3u = 'http://' + m3u;
-    try { new URL(m3u); } catch { m3u = ''; }
-    if (!m3u) { err.textContent = t('m3uInvalid'); err.hidden = false; return; }
-    btn.disabled = true;
-    btn.querySelector('span').textContent = t('connecting');
-    setAccount({ m3u });
-    try {
-      await getM3uText();
-      const remember = $('#inRemember').checked;
-      store.set('lastLogin', { m3u });
-      if (remember) store.set('session', { m3u, remember: true });
-      else store.del('session');
-      loadProfiles();
-      showProfiles();
-    } catch (e) {
-      state.session = null;
-      state.accountKey = '';
-      const um = String(e && e.message || '');
-      err.textContent = um.startsWith('HTTP') || state.hasProxy ? `${t('m3uInvalid')} (${um || 'sin respuesta'})` : t('errorCors');
-      err.hidden = false;
-    } finally {
-      btn.disabled = false;
-      btn.querySelector('span').textContent = t('connect');
-    }
-    return;
-  }
   const server = normalizeServer($('#inServer').value);
   const user = $('#inUser').value.trim();
   const pass = $('#inPass').value;
@@ -379,6 +323,7 @@ async function doLogin(ev) {
     err.hidden = false;
     return;
   }
+  const btn = $('#btnLogin');
   btn.disabled = true;
   btn.querySelector('span').textContent = t('connecting');
   setAccount({ server, user, pass });
@@ -416,13 +361,7 @@ function hideAll() {
 function showLogin() {
   hideAll();
   const last = store.get('lastLogin', null);
-  if (last && last.m3u) {
-    setLoginMode('m3u');
-    $('#inM3u').value = last.m3u;
-  } else {
-    setLoginMode('xtream');
-    if (last) { $('#inServer').value = last.server; $('#inUser').value = last.user; }
-  }
+  if (last) { $('#inServer').value = last.server; $('#inUser').value = last.user; }
   $('#view-login').hidden = false;
   history.replaceState(null, '', location.pathname);
   document.title = 'Perrillos TV';
@@ -611,94 +550,6 @@ function selectProfile(p) {
 }
 
 /* ---------------- library ---------------- */
-const m3uCache = new Map();
-async function getM3uText() {
-  const url = state.session.m3u;
-  const hit = m3uCache.get(url);
-  if (hit && Date.now() - hit.t < 10 * 60 * 1000) return hit.text;
-  let res;
-  try {
-    res = await fetch(state.hasProxy ? `proxy?url=${encodeURIComponent(url)}` : url, { cache: 'no-store' });
-  } catch {
-    throw new Error('unreachable');
-  }
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const text = await res.text();
-  if (!/^\s*#EXTM3U/.test(text)) throw new Error('not m3u');
-  m3uCache.set(url, { t: Date.now(), text });
-  return text;
-}
-
-function parseExtinfLine(line) {
-  const bodyAll = line.slice(line.indexOf(':') + 1);
-  let q = false, comma = -1;
-  for (let i = 0; i < bodyAll.length; i++) {
-    const ch = bodyAll[i];
-    if (ch === '"') q = !q;
-    else if (ch === ',' && !q) { comma = i; break; }
-  }
-  const head = comma >= 0 ? bodyAll.slice(0, comma) : bodyAll;
-  const label = comma >= 0 ? bodyAll.slice(comma + 1).trim() : '';
-  const attr = {};
-  head.replace(/([\w-]+)="([^"]*)"/g, (m, k, v) => { attr[k.toLowerCase()] = v; return m; });
-  return { name: (attr['tvg-name'] || label || '').trim(), logo: attr['tvg-logo'] || '', group: (attr['group-title'] || '').trim() };
-}
-
-function parseM3u(text) {
-  const out = { live: [], movies: [], series: [] };
-  const seen = { live: new Set(), movies: new Set(), series: new Set() };
-  let info = null, num = 0;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    if (/^#EXTINF/i.test(line)) { info = parseExtinfLine(line); continue; }
-    if (line.startsWith('#')) continue;
-    if (!/^https?:\/\//i.test(line)) { info = null; continue; }
-    const url = line;
-    const kind = /\/(movie|vod)\//i.test(url) ? 'movies' : /\/series\//i.test(url) ? 'series' : 'live';
-    const extMatch = url.match(/\.([a-z0-9]{2,5})(?:\?.*)?$/i);
-    const ext = (extMatch ? extMatch[1] : (kind === 'live' ? 'm3u8' : 'mp4')).toLowerCase();
-    const base = (url.split('?')[0].split('/').pop() || '').replace(/\.[a-z0-9]{2,5}$/i, '');
-    num++;
-    let id = base || String(num);
-    if (seen[kind].has(id)) id = `${id}-${num}`;
-    seen[kind].add(id);
-    const group = (info && info.group) || 'General';
-    const name = ((info && info.name) || base || ('Ítem ' + num)).trim();
-    out[kind].push({
-      id, name, group,
-      poster: (info && info.logo) || '',
-      catId: 'g:' + kind + ':' + group,
-      url, ext,
-      num: String(out[kind].length + 1)
-    });
-    info = null;
-  }
-  return out;
-}
-
-async function loadM3uLibs() {
-  const text = await getM3uText();
-  const parsed = parseM3u(text);
-  const kids = !!state.profile.kids;
-  const keep = (it) => !kids || (isKidsCategory(it.group) && !isBlockedTitle(it.name));
-  const live = parsed.live.filter(keep);
-  const movies = parsed.movies.filter(keep);
-  const series = parsed.series.filter(keep);
-  state.lib.live = live.map(it => ({ id: it.id, num: it.num, name: it.name, icon: it.poster, catId: it.catId, url: it.url, ext: it.ext }));
-  state.lib.movies = movies.map(it => ({ id: it.id, name: it.name, poster: it.poster, rating: '', ext: it.ext, catId: it.catId, url: it.url }));
-  state.lib.series = series.map(it => ({ id: it.id, name: it.name, poster: it.poster, plot: '', rating: '', catId: it.catId, url: it.url, ext: it.ext }));
-  const catList = (items) => {
-    const map = new Map();
-    items.forEach(it => map.set(it.catId, it.group));
-    return Array.from(map, ([id, name]) => ({ id, name }));
-  };
-  state.lib.liveCats = catList(live);
-  state.lib.movieCats = catList(movies);
-  state.lib.seriesCats = catList(series);
-  state.lib.ready = true;
-}
-
 function resetLibs() {
   state.lib = { ready: false, loading: null, liveCats: [], stdCats: [], live: [], movies: [], series: [], movieCats: [], seriesCats: [] };
   state.search = { ready: false, movieIdx: [], seriesIdx: [], channelIdx: [], job: null };
@@ -711,7 +562,6 @@ async function ensureLibs() {
   if (state.lib.ready) return;
   if (state.lib.loading) return state.lib.loading;
   state.lib.loading = (async () => {
-    if (state.m3uMode) { await loadM3uLibs(); return; }
     const [lc, l, vc, v, sc, s] = await Promise.all([
       api({ action: 'get_live_categories' }),
       api({ action: 'get_live_streams' }),
@@ -727,7 +577,7 @@ async function ensureLibs() {
 
     state.lib.live = filterByKids(l || [], lc || [], kids).map(x => {
       const id = String(x.stream_id ?? '').trim();
-      return id ? { id, num: String(x.num ?? '').trim(), name: (x.name || ('Canal ' + (x.num || ''))).trim(), icon: x.stream_icon || '', catId: String(x.category_id ?? '') } : null;
+      return id ? { id, num: String(x.num ?? '').trim(), name: (x.name || ('Canal ' + (x.num || ''))).trim(), icon: x.stream_icon || '', catId: String(x.category_id ?? ''), direct: String(x.direct_source || '').trim() } : null;
     }).filter(Boolean);
     state.lib.movies = filterByKids(v || [], vc || [], kids).map(x => {
       const id = String(x.stream_id ?? '').trim();
@@ -1155,7 +1005,7 @@ function applyServerInfo(data) {
 }
 
 async function refreshServerInfo() {
-  if (!state.session || state.m3uMode || !state.session.server) return;
+  if (!state.session || !state.session.server) return;
   try { applyServerInfo(await httpJson(apiUrl({}))); } catch {}
 }
 
@@ -1247,19 +1097,23 @@ async function discoverFromPlaylist() {
   return null;
 }
 
-async function resolveLiveUrl(item) {
+// Camino rapido (mismo que las apps que si funcionan): usar direct_source del
+// panel o la URL estandar del canal y abrirla tal cual en el reproductor.
+function resolveLiveUrl(item) {
   const s = state.session;
-  if (item && item.url) {
-    if (!state.hasProxy) return item.url;
-    const cands = [item.url];
-    if (/\.ts(\?|$)/i.test(item.url)) cands.push(item.url.replace(/\.ts(\?|$)/i, '.m3u8'));
-    else if (/\.m3u8(\?|$)/i.test(item.url)) cands.push(item.url.replace(/\.m3u8(\?|$)/i, '.ts'));
-    for (const u of cands) { if (await verifyStream(u)) return u; }
-    return item.url;
-  }
-  if (state.m3uMode) return '';
-  if (!state.hasProxy) return liveCandidate(item, s.server, s.user, s.pass, 'm3u8');
+  if (item && item.direct) return item.direct;
+  if (item && item.url) return item.url;
+  const cfg = state.liveCfg;
+  if (cfg) return liveCandidate(item, cfg.origin, cfg.user, cfg.pass, cfg.ext);
+  if (state.liveBase) return liveCandidate(item, state.liveBase, s.user, s.pass, 'm3u8');
+  return liveCandidate(item, s.server, s.user, s.pass, 'm3u8');
+}
 
+// Solo corre cuando fallaron el directo y el proxy: sondea puertos/UA y la
+// lista M3U del panel para encontrar una URL que si responda.
+async function probeLiveBest(item) {
+  const s = state.session;
+  if (!state.hasProxy || !s || !s.server) return '';
   if (state.liveCfg) {
     const cfg = state.liveCfg;
     const exts = [cfg.ext, 'm3u8', 'ts'].filter((v, i, a) => a.indexOf(v) === i);
@@ -1270,14 +1124,12 @@ async function resolveLiveUrl(item) {
     state.liveCfg = null;
     store.del('liveCfg:' + state.accountKey);
   }
-
   if (state.liveBase) {
     const u = liveCandidate(item, state.liveBase, s.user, s.pass, 'm3u8');
     if (await verifyStream(u)) return u;
     state.liveBase = null;
     store.del('liveBase:' + state.accountKey);
   }
-
   const cfg = await discoverFromPlaylist();
   if (cfg) {
     const first = liveCandidate(item, cfg.origin, cfg.user, cfg.pass, cfg.ext);
@@ -1286,7 +1138,6 @@ async function resolveLiveUrl(item) {
     if (await verifyStream(alt)) return alt;
     return first;
   }
-
   const checks = await Promise.all(streamBases().map(async (b) => {
     const u = liveCandidate(item, b, s.user, s.pass, 'm3u8');
     return (await verifyStream(u)) ? { b, u } : null;
@@ -1297,7 +1148,7 @@ async function resolveLiveUrl(item) {
     store.set('liveBase:' + state.accountKey, hit.b);
     return hit.u;
   }
-  return liveCandidate(item, s.server, s.user, s.pass, 'm3u8');
+  return '';
 }
 
 /* ---------------- details ---------------- */
@@ -1310,7 +1161,6 @@ async function openMovie(m) {
   $('#detFav').classList.toggle('on', state.favs.has(favKey('movie', m.id)));
   $('#detEpisodes').innerHTML = '';
   $('#modalDetail').hidden = false;
-  if (state.m3uMode) return;
   try {
     const info = await api({ action: 'get_vod_info', vod_id: m.id }, DETAIL_TTL);
     const d = info && info.info || {};
@@ -1339,10 +1189,6 @@ async function openSeries(s) {
   $('#detFav').classList.toggle('on', state.favs.has(favKey('series', s.id)));
   $('#detEpisodes').innerHTML = '';
   $('#modalDetail').hidden = false;
-  if (state.m3uMode) {
-    state.detail.queue = [{ id: s.id, title: s.name, sub: '', poster: s.poster, url: s.url, ext: s.ext || 'mp4' }];
-    return;
-  }
   try {
     const info = await api({ action: 'get_series_info', series_id: s.id }, DETAIL_TTL);
     if (!state.detail || state.detail.series !== s) return;
@@ -1427,7 +1273,8 @@ function fillDetail({ title, poster, backdrop, meta, plot, showFav, favOn }) {
 /* ---------------- player ---------------- */
 const P = {
   queue: [], index: 0, mode: 'vod', hls: null, hideTimer: null, seekDragging: false,
-  currentKey: null, saveTick: 0, epgToken: 0
+  currentKey: null, saveTick: 0, epgToken: 0,
+  liveItem: null, phase: 'done', fallbackBusy: false, rawUrl: '', currentUrl: ''
 };
 const video = $('#video');
 const playerUi = $('#playerUi');
@@ -1435,7 +1282,7 @@ function loadHlsLib() {
   return new Promise((resolve, reject) => {
     if (window.Hls) return resolve(window.Hls);
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
     s.onload = () => resolve(window.Hls);
     s.onerror = () => reject(new Error('hls'));
     document.head.appendChild(s);
@@ -1494,31 +1341,92 @@ function movieOrEpUrl(item) {
   if (item.seriesId) return episodeUrl(item);
   return movieUrl({ id: item.id, ext: item.ext });
 }
+function hlsPlaybackUrl(raw) {
+  return state.hasProxy ? `hlsp?url=${enc(raw)}${uaParam()}` : secureStream(raw);
+}
 async function attachSource(item, isLive) {
+  $('#pError').hidden = true;
+  P.fallbackBusy = false;
+  P.liveItem = isLive ? item : null;
+  P.phase = isLive ? 'direct' : 'done';
+  P.currentKey = isLive ? null : (item.seriesId ? `ep:${item.id}` : `movie:${item.id}`);
+  if (isLive) {
+    // Como las apps que si funcionan: abrir la URL directa del panel tal cual.
+    const raw = resolveLiveUrl(item);
+    await startPlayback(raw, secureStream(raw), true);
+  } else {
+    const raw = resolveItemUrl(item, false);
+    await startPlayback(raw, hlsPlaybackUrl(raw), false);
+  }
+}
+async function startPlayback(raw, playUrl, isLive) {
   playerSpinner(true);
   cleanupHls();
   video.pause();
   video.removeAttribute('src');
   video.load();
-  const raw = isLive ? await resolveLiveUrl(item) : resolveItemUrl(item, false);
   P.rawUrl = raw;
-  const url = state.hasProxy ? `hlsp?url=${encodeURIComponent(raw)}${uaParam()}` : secureStream(raw);
-  P.currentUrl = url;
-  P.currentKey = isLive ? null : (item.seriesId ? `ep:${item.id}` : `movie:${item.id}`);
-  const canNativeHls = video.canPlayType('application/vnd.apple.mpegurl');
-  if (isLive && !canNativeHls) {
+  P.currentUrl = playUrl;
+  if (isLive && !video.canPlayType('application/vnd.apple.mpegurl')) {
     try {
       const Hls = await loadHlsLib();
       if (Hls && Hls.isSupported()) {
-        P.hls = new Hls({ maxBufferLength: 12, liveSyncDurationCount: 3 });
-        P.hls.loadSource(url);
-        P.hls.attachMedia(video);
-      } else { video.src = url; }
-    } catch { video.src = url; }
-  } else {
-    video.src = url;
+        const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 20 });
+        P.hls = hls;
+        hls.on(Hls.Events.ERROR, (ev, data) => { if (data && data.fatal) liveFallback(); });
+        hls.loadSource(playUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => showUi()); });
+        return;
+      }
+    } catch {}
   }
-  video.play().catch(() => { showUi(); });
+  video.src = playUrl;
+  video.play().catch(() => showUi());
+}
+// Cadena de respaldo solo cuando falla el camino directo.
+async function liveFallback() {
+  if (P.mode !== 'live' || P.phase === 'done' || P.fallbackBusy || $('#player').hidden) return;
+  P.fallbackBusy = true;
+  const item = P.liveItem;
+  try {
+    if (P.phase === 'direct') {
+      P.phase = 'proxy';
+      if (state.hasProxy) {
+        await startPlayback(P.rawUrl, hlsPlaybackUrl(P.rawUrl), true);
+        return;
+      }
+    }
+    if (P.phase === 'proxy' && state.hasProxy) {
+      P.phase = 'probe';
+      playerSpinner(true);
+      const best = await probeLiveBest(item);
+      if (best && P.liveItem === item && !$('#player').hidden) {
+        await startPlayback(best, hlsPlaybackUrl(best), true);
+        return;
+      }
+    }
+    P.phase = 'done';
+    showLiveError();
+  } finally {
+    P.fallbackBusy = false;
+  }
+}
+function showLiveError() {
+  const code = (video.error && video.error.code) || 0;
+  let host = '';
+  try { host = new URL(P.currentUrl || '').host; } catch {}
+  let msg = t('playbackError') + '. ' + (state.hasProxy ? t('liveHint') : t('staticLiveHint'));
+  if (host) msg += ` [${host} · ${code || '?'}]`;
+  playerError(msg);
+  if (state.hasProxy && P.rawUrl) {
+    fetch('probe?url=' + enc(P.rawUrl) + uaParam()).then(r => r.json()).then(d => {
+      if (d && d.status) {
+        const ct = (d.contentType || 'sin tipo').split(';')[0];
+        $('#pErrorText').textContent += ` [HTTP ${d.status} · ${ct}]`;
+      }
+    }).catch(() => {});
+  }
 }
 function cleanupHls() {
   if (P.hls) { try { P.hls.destroy(); } catch {} P.hls = null; }
@@ -1527,6 +1435,9 @@ function closePlayer() {
   try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch {}
   clearTimeout(P.hideTimer);
   P.epgToken++;
+  P.liveItem = null;
+  P.phase = 'done';
+  P.fallbackBusy = false;
   persistPosition(true);
   video.pause();
   cleanupHls();
@@ -1543,7 +1454,7 @@ function playMovie(m) {
 function playLive(ch) {
   const list = liveFiltered().length ? liveFiltered() : state.lib.live;
   const idx = Math.max(0, list.findIndex(c => c.id === ch.id));
-  const queue = list.map(c => ({ id: c.id, name: c.name, num: c.num, icon: c.icon, url: c.url }));
+  const queue = list.map(c => ({ id: c.id, name: c.name, num: c.num, icon: c.icon, url: c.url, direct: c.direct }));
   openPlayer(queue, idx, 'live');
 }
 function seekBy(delta) {
@@ -1604,17 +1515,18 @@ video.addEventListener('ended', () => {
 });
 video.addEventListener('error', () => {
   if ($('#player').hidden) return;
-  if (P.hls) { playerError(t('playbackError')); return; }
+  if (P.mode === 'live') {
+    if (!P.hls) liveFallback();
+    return;
+  }
   const item = P.queue[P.index];
   const ext = (item && item.ext || '').toLowerCase();
   const code = (video.error && video.error.code) || 0;
   let host = '';
   try { host = new URL(P.currentUrl || '').host; } catch {}
   let msg = t('playbackError') + '. ';
-  if (P.mode === 'vod') {
-    if (['mkv','avi','wmv','mov','flv'].includes(ext)) msg += `Formato .${ext} no compatible con este navegador. Prueba la app Android de Perrillos TV.`;
-    else msg += 'Revisa tu conexión o prueba otro contenido.';
-  } else msg += state.hasProxy ? t('liveHint') : t('staticLiveHint');
+  if (['mkv','avi','wmv','mov','flv'].includes(ext)) msg += `Formato .${ext} no compatible con este navegador. Prueba la app Android de Perrillos TV.`;
+  else msg += 'Revisa tu conexión o prueba otro contenido.';
   if (host) msg += ` [${host} · ${code || '?'}]`;
   playerError(msg);
   if (state.hasProxy && P.rawUrl) {
@@ -1686,7 +1598,7 @@ function persistPosition(final) {
 
 /* live EPG */
 async function loadEpg(ch) {
-  if (state.m3uMode || !state.session || !state.session.server) return;
+  if (!state.session || !state.session.server) return;
   const token = ++P.epgToken;
   try {
     const data = await api({ action: 'get_short_epg', stream_id: ch.id, limit: 2 }, 2 * 60 * 1000);
@@ -1721,7 +1633,7 @@ function renderSettings() {
   $('#setKids').checked = !!state.profile.kids;
   $('#setPinState').textContent = state.profile.pin ? t('pinActive') : t('pinNone');
   $('#setLang').value = state.settings.lang;
-  $('#setVersion').textContent = 'web 1.0.6';
+  $('#setVersion').textContent = 'web 1.0.7';
 }
 
 /* ---------------- install ---------------- */
@@ -1798,8 +1710,6 @@ function openInstall() {
 /* ---------------- wiring ---------------- */
 function wire() {
   $('#loginForm').addEventListener('submit', doLogin);
-  $('#tabXtream').addEventListener('click', () => setLoginMode('xtream'));
-  $('#tabM3u').addEventListener('click', () => setLoginMode('m3u'));
   $('#btnInstallLogin').addEventListener('click', openInstall);
   $('#btnInstallSettings').addEventListener('click', openInstall);
   $('#btnLogoutProfiles').addEventListener('click', logout);
@@ -1871,7 +1781,6 @@ function wire() {
 function logout() {
   store.del('session');
   state.session = null;
-  state.m3uMode = false;
   state.profile = null;
   state.accountKey = '';
   showLogin();
@@ -1884,7 +1793,7 @@ async function boot() {
   wire();
   detectProxy().finally(() => {
     const saved = store.get('session', null);
-    if (saved && (saved.m3u || (saved.server && saved.user))) {
+    if (saved && saved.server && saved.user) {
       setAccount(saved);
       loadProfiles();
       showProfiles();
@@ -1894,7 +1803,7 @@ async function boot() {
     }
   });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js?v=8').catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=9').catch(() => {});
   }
 }
 

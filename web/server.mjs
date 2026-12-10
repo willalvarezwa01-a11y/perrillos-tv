@@ -7,6 +7,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -65,11 +66,26 @@ async function upstreamFetch(target, req, ua, timeoutMs) {
   const headers = {};
   if (ua !== '') headers['user-agent'] = ua || UA;
   if (req.headers.range) headers.range = req.headers.range;
-  return fetch(target, {
-    headers,
-    redirect: 'follow',
-    signal: AbortSignal.timeout(timeoutMs || 20000)
-  });
+  // El timeout vale solo hasta recibir cabeceras: una pelicula o un segmento
+  // lento no debe cortarse a mitad de la descarga.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new Error('timeout')), timeoutMs || 20000);
+  try {
+    return await fetch(target, { headers, redirect: 'follow', signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Copia el cuerpo upstream al cliente sin tumbar el proceso si el upstream
+// aborta a mitad de un segmento (antes el 'error' sin manejar mataba el server).
+async function pipeBody(upstream, res) {
+  if (!upstream.body) { res.end(); return; }
+  try {
+    await pipeline(Readable.fromWeb(upstream.body), res);
+  } catch {
+    try { res.destroy(); } catch {}
+  }
 }
 
 async function handleProxy(req, res, url) {
@@ -93,11 +109,7 @@ async function handleProxy(req, res, url) {
     if (v) out[h] = v;
   }
   res.writeHead(upstream.status, out);
-  if (upstream.body) {
-    Readable.fromWeb(upstream.body).pipe(res);
-  } else {
-    res.end();
-  }
+  await pipeBody(upstream, res);
 }
 
 // Reescribe una playlist HLS para que playlist y segmentos pasen por este servidor.
@@ -141,8 +153,7 @@ async function handleHls(req, res, url) {
       if (v) out[h] = v;
     }
     res.writeHead(upstream.status, out);
-    if (upstream.body) Readable.fromWeb(upstream.body).pipe(res);
-    else res.end();
+    await pipeBody(upstream, res);
     return;
   }
 
@@ -219,7 +230,7 @@ async function handleProbe(req, res, url) {
   }));
 }
 
-const server = http.createServer(async (req, res) => {
+async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
 
   if (url.pathname === '/healthz') return send(res, 200, 'ok');
@@ -253,6 +264,15 @@ const server = http.createServer(async (req, res) => {
     'cache-control': cacheControl
   });
   res.end(data);
+}
+
+const server = http.createServer((req, res) => {
+  route(req, res).catch(() => {
+    try {
+      if (!res.headersSent) send(res, 500, 'server error');
+      else res.destroy();
+    } catch {}
+  });
 });
 
 server.listen(PORT, '0.0.0.0', () => {

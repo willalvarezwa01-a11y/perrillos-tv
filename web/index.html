@@ -59,23 +59,15 @@
             <p class="muted" data-i18n="loginSubtitle"></p>
           </div>
         </div>
-        <div class="login-tabs" role="tablist">
-          <button type="button" id="tabXtream" class="active" data-i18n="tabXtream"></button>
-          <button type="button" id="tabM3u" data-i18n="tabM3u"></button>
-        </div>
         <label class="field" id="fieldServer"><span data-i18n="server"></span>
-          <input id="inServer" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="http://tu-panel.tv:8080">
+          <input id="inServer" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="http://tu-panel.tv:8080" required>
         </label>
         <label class="field" id="fieldUser"><span data-i18n="user"></span>
-          <input id="inUser" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <input id="inUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </label>
         <label class="field" id="fieldPass"><span data-i18n="pass"></span>
-          <input id="inPass" type="password" autocomplete="current-password">
+          <input id="inPass" type="password" autocomplete="current-password" required>
         </label>
-        <label class="field" id="fieldM3u" hidden><span data-i18n="m3uUrl"></span>
-          <input id="inM3u" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="http://panel.tv/get.php?username=USER&password=PASS&type=m3u_plus&output=m3u8">
-        </label>
-        <p class="m3u-hint muted" id="m3uHint" hidden data-i18n="m3uHint"></p>
         <label class="check"><input id="inRemember" type="checkbox" checked><span data-i18n="remember"></span></label>
         <div class="login-error" id="loginError" hidden></div>
         <button class="btn primary big" id="btnLogin" type="submit"><span data-i18n="connect"></span></button>
@@ -305,6 +297,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="app.js?v=16" defer></script>
+<script src="app.js?v=17" defer></script>
 </body>
 </html>
