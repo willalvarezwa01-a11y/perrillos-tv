@@ -59,6 +59,10 @@
             <p class="muted" data-i18n="loginSubtitle"></p>
           </div>
         </div>
+        <div class="login-tabs" role="tablist">
+          <button type="button" id="tabXtream" class="login-tab active" role="tab">Xtream Codes</button>
+          <button type="button" id="tabM3u" class="login-tab" role="tab">Lista M3U</button>
+        </div>
         <label class="field" id="fieldServer"><span data-i18n="server"></span>
           <input id="inServer" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="http://tu-panel.tv:8080" required>
         </label>
@@ -67,6 +71,9 @@
         </label>
         <label class="field" id="fieldPass"><span data-i18n="pass"></span>
           <input id="inPass" type="password" autocomplete="current-password" required>
+        </label>
+        <label class="field" id="fieldM3u" hidden><span data-i18n="m3uUrl"></span>
+          <input id="inM3u" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://tu-panel.tv:8080/get.php?username=…&password=…&type=m3u_plus">
         </label>
         <label class="check"><input id="inRemember" type="checkbox" checked><span data-i18n="remember"></span></label>
         <div class="login-error" id="loginError" hidden></div>
@@ -297,6 +304,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="app.js?v=17" defer></script>
+<script src="app.js?v=18" defer></script>
 </body>
 </html>

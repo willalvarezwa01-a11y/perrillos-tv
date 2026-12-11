@@ -837,3 +837,15 @@ input.switch:checked::after { transform: translateX(19px); }
   .toast { bottom: 40px; }
   .foot { padding-bottom: 24px; }
 }
+
+/* login: pestanas Xtream / M3U */
+.login-tabs { display: flex; gap: 8px; margin: 0 0 16px; }
+.login-tab {
+  flex: 1; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.65); font-weight: 700; font-size: 14px;
+}
+.login-tab.active {
+  background: linear-gradient(135deg, #FF7A45, #FF4D6D);
+  border-color: transparent; color: #fff;
+}

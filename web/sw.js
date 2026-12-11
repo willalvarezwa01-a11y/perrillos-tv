@@ -1,4 +1,4 @@
-const CACHE = 'perrillos-shell-v9';
+const CACHE = 'perrillos-shell-v10';
 const SHELL_NAMES = new Set(['index.html', 'app.js', 'style.css', 'manifest.webmanifest']);
 const ASSETS = [
   './',
