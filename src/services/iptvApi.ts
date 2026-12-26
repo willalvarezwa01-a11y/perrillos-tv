@@ -8,6 +8,7 @@ import type {
   SeriesDetail,
   SeriesItem,
   Session,
+  StreamUa,
 } from '../types';
 import { filterCategoriesForKids, isBlockedTitle } from '../utils/contentFilters';
 import { addedEpoch, decodeEpgText, durationText, ratingText, safeImageUrl, simpleHash, yearOf } from '../utils/formats';
@@ -40,13 +41,13 @@ function buildApiUrl(session: Session, params: Record<string, string | number>):
   return `${base}/player_api.php?${q.toString()}`;
 }
 
-export function buildProxyUrl(rawUrl: string, ua: 'vlc' | 'web' = 'vlc'): string {
-  const uaSuffix = ua === 'web' ? '&ua=web' : '';
+export function buildProxyUrl(rawUrl: string, ua: StreamUa = 'web'): string {
+  const uaSuffix = `&ua=${enc(ua)}`;
   return `/api/proxy?url=${enc(rawUrl)}${uaSuffix}`;
 }
 
-export function buildHlsProxyUrl(rawUrl: string, ua: 'vlc' | 'web' = 'vlc'): string {
-  const uaSuffix = ua === 'web' ? '&ua=web' : '';
+export function buildHlsProxyUrl(rawUrl: string, ua: StreamUa = 'web'): string {
+  const uaSuffix = `&ua=${enc(ua)}`;
   return `/api/hlsp?url=${enc(rawUrl)}${uaSuffix}`;
 }
 
@@ -58,7 +59,7 @@ export function buildHlsProxyUrl(rawUrl: string, ua: 'vlc' | 'web' = 'vlc'): str
 export function resolvePlaybackUrl(
   rawUrl: string,
   useProxy: boolean,
-  ua: 'vlc' | 'web' = 'vlc'
+  ua: StreamUa = 'web'
 ): string {
   const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
   const isHttpTarget = /^http:\/\//i.test(rawUrl);
@@ -68,7 +69,7 @@ export function resolvePlaybackUrl(
   return rawUrl;
 }
 
-async function fetchTextViaProxy(rawUrl: string, ua: 'vlc' | 'web' = 'vlc'): Promise<string> {
+async function fetchTextViaProxy(rawUrl: string, ua: StreamUa = 'web'): Promise<string> {
   const res = await fetch(buildProxyUrl(rawUrl, ua), { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
@@ -513,14 +514,16 @@ function getMediaBase(session: Session): string {
 
 export function buildLiveStreamUrl(
   session: Session,
-  item: { id: string; url?: string; direct?: string }
+  item: { id: string; url?: string; direct?: string },
+  ignoreDirect = false
 ): string {
-  if (item.direct) return item.direct;
+  if (!ignoreDirect && item.direct) return item.direct;
   if (item.url) return item.url;
   const key = getAccountKey(session);
   const cfg = loadLiveCfg(key);
   if (cfg) {
-    return `${cfg.origin}/live/${enc(cfg.user)}/${enc(cfg.pass)}/${enc(item.id)}.${cfg.ext}`;
+    const prefix = cfg.prefix === '' ? '' : '/live';
+    return `${cfg.origin}${prefix}/${enc(cfg.user)}/${enc(cfg.pass)}/${enc(item.id)}.${cfg.ext}`;
   }
   const base = getMediaBase(session);
   return `${base}/live/${enc(session.username || '')}/${enc(session.password || '')}/${enc(item.id)}.m3u8`;
@@ -553,11 +556,14 @@ export interface ProbeResult {
   finalHost?: string;
   head?: string;
   error?: string;
+  isM3u8?: boolean;
+  isVideo?: boolean;
+  blockedByWaf?: boolean;
 }
 
-export async function probeStream(rawUrl: string, ua: 'vlc' | 'web' = 'vlc'): Promise<ProbeResult | null> {
+export async function probeStream(rawUrl: string, ua: StreamUa = 'web'): Promise<ProbeResult | null> {
   try {
-    const uaSuffix = ua === 'web' ? '&ua=web' : '';
+    const uaSuffix = `&ua=${enc(ua)}`;
     const res = await fetch(`/api/probe?url=${enc(rawUrl)}${uaSuffix}`, { cache: 'no-store' });
     if (!res.ok) return null;
     return (await res.json()) as ProbeResult;
@@ -566,55 +572,122 @@ export async function probeStream(rawUrl: string, ua: 'vlc' | 'web' = 'vlc'): Pr
   }
 }
 
+export interface LiveFallbackResult {
+  found: { url: string; ua: StreamUa } | null;
+  blockedByWaf: boolean;
+  lastStatus?: number;
+  lastContentType?: string;
+  httpsDirectCandidate?: string;
+}
+
+function swapUrlProtocol(raw: string): string {
+  if (/^http:\/\//i.test(raw)) return raw.replace(/^http:\/\//i, 'https://');
+  if (/^https:\/\//i.test(raw)) return raw.replace(/^https:\/\//i, 'http://');
+  return raw;
+}
+
 export async function findWorkingLiveUrl(
   session: Session,
-  streamId: string
-): Promise<{ url: string; ua: 'vlc' | 'web' } | null> {
-  if (session.mode === 'm3u' || !session.serverUrl) return null;
+  streamId: string,
+  originalUrl?: string
+): Promise<LiveFallbackResult> {
   const key = getAccountKey(session);
   const currentUa = loadStreamUa(key);
-  const uaOrder: Array<'vlc' | 'web'> = currentUa === 'web' ? ['web', 'vlc'] : ['vlc', 'web'];
+  const allUas: StreamUa[] = ['web', 'iptv', 'vlc', 'ffmpeg', 'none'];
+  const uaOrder: StreamUa[] = [currentUa, ...allUas.filter((u) => u !== currentUa)];
 
-  const verify = async (candidateUrl: string): Promise<'vlc' | 'web' | null> => {
+  let blockedByWaf = false;
+  let lastStatus: number | undefined;
+  let lastContentType: string | undefined;
+
+  const verify = async (candidateUrl: string): Promise<StreamUa | null> => {
     for (const ua of uaOrder) {
       const p = await probeStream(candidateUrl, ua);
-      if (p && p.status && p.status < 400) {
+      if (!p) continue;
+      if (p.status) lastStatus = p.status;
+      if (p.contentType) lastContentType = p.contentType;
+      if (p.blockedByWaf || (p.status === 403 && /text\/html/i.test(p.contentType || ''))) {
+        blockedByWaf = true;
+      }
+      if (p.status && p.status < 400) {
         const ct = (p.contentType || '').toLowerCase();
-        if (/mpegurl|video/.test(ct) || /^#EXTM3U/.test(p.head || '')) {
+        if (p.isM3u8 || p.isVideo || /mpegurl|video/.test(ct) || /^#EXTM3U/.test(p.head || '')) {
           saveStreamUa(key, ua);
           return ua;
         }
       }
+      // On 403 WAF HTML block, stop hammering other UAs on identical URL once we tried web+iptv+vlc
+      if (blockedByWaf && ua === 'vlc') break;
     }
     return null;
   };
 
-  // Try alternate extensions on known origin
+  if (session.mode === 'm3u' || !session.serverUrl) {
+    if (originalUrl) {
+      const matched = await verify(originalUrl);
+      if (matched) {
+        return { found: { url: originalUrl, ua: matched }, blockedByWaf: false };
+      }
+      const swapped = swapUrlProtocol(originalUrl);
+      if (swapped !== originalUrl) {
+        const matchedSwap = await verify(swapped);
+        if (matchedSwap) {
+          return { found: { url: swapped, ua: matchedSwap }, blockedByWaf: false };
+        }
+      }
+    }
+    const httpsCandidate =
+      originalUrl && /^http:\/\//i.test(originalUrl) ? swapUrlProtocol(originalUrl) : undefined;
+    return { found: null, blockedByWaf, lastStatus, lastContentType, httpsDirectCandidate: httpsCandidate };
+  }
+
   const cfg = loadLiveCfg(key);
-  const bases = Array.from(
+  const rawBases = Array.from(
     new Set(
       [cfg?.origin, loadStreamBase(key), session.serverUrl].filter(
         (v): v is string => Boolean(v)
       )
     )
   );
+  const bases = Array.from(
+    new Set(rawBases.flatMap((b) => [b, swapUrlProtocol(b)]))
+  );
+
+  // If panel has direct_source returning 403, we specifically try standard Xtream paths without direct_source
+  const userEnc = enc(session.username || '');
+  const passEnc = enc(session.password || '');
+  const idEnc = enc(streamId);
+
+  const prefixes: Array<'live' | ''> = ['live', ''];
+  const exts: Array<'m3u8' | 'ts'> = ['m3u8', 'ts'];
 
   for (const base of bases) {
-    for (const ext of ['m3u8', 'ts'] as const) {
-      const candidate = `${base}/live/${enc(session.username || '')}/${enc(session.password || '')}/${enc(streamId)}.${ext}`;
-      const matchedUa = await verify(candidate);
-      if (matchedUa) {
-        const newCfg: LiveStreamConfig = {
-          origin: base,
-          user: session.username || '',
-          pass: session.password || '',
-          ext,
-        };
-        saveLiveCfg(key, newCfg);
-        return { url: candidate, ua: matchedUa };
+    for (const prefix of prefixes) {
+      for (const ext of exts) {
+        const pathPrefix = prefix === 'live' ? '/live' : '';
+        const candidate = `${base}${pathPrefix}/${userEnc}/${passEnc}/${idEnc}.${ext}`;
+        const matchedUa = await verify(candidate);
+        if (matchedUa) {
+          const newCfg: LiveStreamConfig = {
+            origin: base,
+            user: session.username || '',
+            pass: session.password || '',
+            ext,
+            prefix,
+          };
+          saveLiveCfg(key, newCfg);
+          return { found: { url: candidate, ua: matchedUa }, blockedByWaf: false };
+        }
       }
     }
+    // If every candidate on this base is WAF-blocked (403 text/html), skip redundant prefix combos on same host
+    if (blockedByWaf && bases.indexOf(base) >= 1) break;
   }
 
-  return null;
+  // Last-resort candidate for client-side direct HTTPS fetch (bypasses datacenter IP blocks!)
+  const firstBase = rawBases[0] || session.serverUrl;
+  const httpsBase = /^http:\/\//i.test(firstBase) ? swapUrlProtocol(firstBase) : firstBase;
+  const httpsDirectCandidate = `${httpsBase}/live/${userEnc}/${passEnc}/${idEnc}.m3u8`;
+
+  return { found: null, blockedByWaf, lastStatus, lastContentType, httpsDirectCandidate };
 }

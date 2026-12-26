@@ -38,24 +38,26 @@ export function SettingsView({
   const [editorTarget, setEditorTarget] = useState<Profile | null | undefined>(undefined);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
+  const msxHost =
+    typeof window !== 'undefined' ? window.location.host : '';
   const msxUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/msx/start.json` : '/msx/start.json';
 
-  const copyMsxUrl = async () => {
+  const copyText = async (value: string, label: string) => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(msxUrl);
+        await navigator.clipboard.writeText(value);
       } else {
         const input = document.createElement('input');
-        input.value = msxUrl;
+        input.value = value;
         document.body.appendChild(input);
         input.select();
         document.execCommand('copy');
         document.body.removeChild(input);
       }
-      onToast('URL copiada');
+      onToast(label);
     } catch {
-      onToast(msxUrl);
+      onToast(value);
     }
   };
 
@@ -271,27 +273,50 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Media Station X (HTTP) info */}
+      {/* Media Station X (HTTP / VIDAA) info */}
       <section className="rounded-2xl bg-surface border border-outline p-5 space-y-3">
         <div className="flex items-center gap-2 text-xs font-extrabold text-muted tracking-wider">
           <Tv className="w-4 h-4 text-teal" />
-          <span>Media Station X (HTTP)</span>
+          <span>Media Station X (VIDAA / HTTP)</span>
         </div>
         <p className="text-xs text-muted leading-relaxed">
-          Compatible con HTTP directo y control remoto (flechas + Enter + Atrás). Usa esta dirección en el Start Parameter de Media Station X:
+          Si tu TV (VIDAA / Hisense) no te deja escribir <span className="font-mono text-fg">/</span>, en <strong>Start Parameter → Setup</strong> escribe <strong>solo el dominio</strong> (sin <span className="font-mono">https://</span> ni <span className="font-mono">/msx/start.json</span>). Media Station X lo agrega solo. Si la app está publicada en HTTPS, activa el icono del candado HTTPS en MSX.
         </p>
-        <div className="flex items-center gap-2">
-          <code className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-2 border border-outline text-xs text-fg truncate font-mono">
-            {msxUrl}
-          </code>
-          <button
-            type="button"
-            onClick={copyMsxUrl}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-coral text-[#1a0d09] text-xs font-bold hover:bg-coral-deep hover:text-white transition-colors"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            <span>Copiar</span>
-          </button>
+
+        {msxHost && (
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-bold text-muted">Solo dominio (sin barras /):</div>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-2 border border-outline text-xs text-fg truncate font-mono">
+                {msxHost}
+              </code>
+              <button
+                type="button"
+                onClick={() => void copyText(msxHost, 'Dominio copiado')}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-coral text-[#1a0d09] text-xs font-bold hover:bg-coral-deep hover:text-white transition-colors"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copiar</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-bold text-muted">URL completa (opcional):</div>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-2 border border-outline text-xs text-fg truncate font-mono">
+              {msxUrl}
+            </code>
+            <button
+              type="button"
+              onClick={() => void copyText(msxUrl, 'URL copiada')}
+              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline text-fg text-xs font-bold hover:border-coral transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Copiar</span>
+            </button>
+          </div>
         </div>
       </section>
 

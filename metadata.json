@@ -1,5 +1,8 @@
 {
   "name": "Perrillos TV",
   "description": "Aplicación IPTV para TV en vivo, películas y series con soporte Xtream Codes y M3U, perfiles múltiples, modo niños y control parental.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

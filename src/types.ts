@@ -3,6 +3,7 @@ export type ThemeMode = 'dark' | 'light';
 export type NavRoute = 'home' | 'live' | 'movies' | 'series' | 'search' | 'settings';
 export type LoginMode = 'xtream' | 'm3u';
 export type MediaKind = 'movie' | 'series' | 'live';
+export type StreamUa = 'web' | 'iptv' | 'vlc' | 'ffmpeg' | 'none';
 
 export interface Session {
   mode: LoginMode;
@@ -152,6 +153,7 @@ export interface LiveStreamConfig {
   user: string;
   pass: string;
   ext: 'm3u8' | 'ts';
+  prefix?: 'live' | '';
 }
 
 export interface LibraryData {

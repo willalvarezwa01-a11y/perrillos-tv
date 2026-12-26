@@ -119,6 +119,10 @@ export const TRANSLATIONS = {
     settingsAbout: 'Acerca de',
     playbackError: 'No se pudo reproducir',
     liveHint: 'El panel rechazó el canal o el formato no es compatible con este navegador.',
+    liveBlockedHint:
+      'El panel IPTV bloqueó la conexión del proxy web (403). Esto suele ocurrir cuando el proveedor usa Cloudflare o bloquea IPs de servidores en la nube. Puedes reintentar o copiar el enlace para abrirlo en VLC / IPTV Smarters.',
+    copyLink: 'Copiar enlace',
+    linkCopied: 'Enlace copiado',
     vodFormatHint: 'Formato .{ext} no compatible con este navegador.',
     vodGenericHint: 'Revisa tu conexión o prueba otro contenido.',
     reconnecting: 'Reconectando…',
@@ -241,6 +245,10 @@ export const TRANSLATIONS = {
     settingsAbout: 'About',
     playbackError: 'Playback failed',
     liveHint: 'The panel rejected the channel or the format is not supported by this browser.',
+    liveBlockedHint:
+      'The IPTV panel blocked the web proxy request (403). This commonly happens when the provider uses Cloudflare or blocks cloud server IPs. Retry or copy the link to open it in VLC / IPTV Smarters.',
+    copyLink: 'Copy link',
+    linkCopied: 'Link copied',
     vodFormatHint: 'Format .{ext} is not supported in this browser.',
     vodGenericHint: 'Check your connection or try another title.',
     reconnecting: 'Reconnecting…',
@@ -363,6 +371,10 @@ export const TRANSLATIONS = {
     settingsAbout: 'Sobre',
     playbackError: 'Falha na reprodução',
     liveHint: 'O painel recusou o canal ou o formato não é compatível com este navegador.',
+    liveBlockedHint:
+      'O painel IPTV bloqueou a conexão do proxy web (403). Isso costuma ocorrer quando o provedor usa Cloudflare ou bloqueia IPs de servidores na nuvem. Tente novamente ou copie o link para abrir no VLC / IPTV Smarters.',
+    copyLink: 'Copiar link',
+    linkCopied: 'Link copiado',
     vodFormatHint: 'Formato .{ext} não compatível com este navegador.',
     vodGenericHint: 'Verifique sua conexão ou tente outro título.',
     reconnecting: 'Reconectando…',

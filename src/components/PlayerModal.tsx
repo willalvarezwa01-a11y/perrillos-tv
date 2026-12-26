@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import {
   ArrowLeft,
+  Check,
+  Copy,
   Maximize,
   Pause,
   Play,
@@ -47,9 +49,10 @@ export function PlayerModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const hideTimerRef = useRef<number | null>(null);
-  const phaseRef = useRef<'direct' | 'proxy' | 'probe' | 'done'>('direct');
+  const phaseRef = useRef<'direct' | 'proxy' | 'probe' | 'directHttps' | 'done'>('direct');
   const rawUrlRef = useRef<string>('');
   const resumedKeyRef = useRef<string>('');
+  const loadTokenRef = useRef<number>(0);
 
   const [paused, setPaused] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -59,6 +62,8 @@ export function PlayerModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [epgText, setEpgText] = useState('');
   const [seeking, setSeeking] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const isLive = queue.mode === 'live';
   const item = queue.items[queue.index];
@@ -117,18 +122,39 @@ export function PlayerModal({
   }, []);
 
   const showDiagnosticError = useCallback(
-    async (baseMsg: string) => {
+    async (
+      baseMsg: string,
+      preset?: { status?: number; contentType?: string; blockedByWaf?: boolean }
+    ) => {
+      const token = loadTokenRef.current;
       setBuffering(false);
+
+      if (preset?.blockedByWaf || (preset?.status === 403 && /text\/html/i.test(preset.contentType || ''))) {
+        const ct = (preset.contentType || 'text/html').split(';')[0];
+        setErrorMsg(`${t('playbackError')}. ${t('liveBlockedHint')} [HTTP ${preset.status || 403} · ${ct}]`);
+        return;
+      }
+
+      if (preset?.status) {
+        const ct = (preset.contentType || 'sin tipo').split(';')[0];
+        setErrorMsg(`${baseMsg} [HTTP ${preset.status} · ${ct}]`);
+        return;
+      }
+
       setErrorMsg(baseMsg);
       const raw = rawUrlRef.current;
       if (!raw) return;
       const p = await probeStream(raw, loadStreamUa(getAccountKey(session)));
-      if (p?.status) {
+      if (token !== loadTokenRef.current) return;
+      if (p?.blockedByWaf || (p?.status === 403 && /text\/html/i.test(p?.contentType || ''))) {
+        const ct = (p?.contentType || 'text/html').split(';')[0];
+        setErrorMsg(`${t('playbackError')}. ${t('liveBlockedHint')} [HTTP ${p?.status || 403} · ${ct}]`);
+      } else if (p?.status) {
         const ct = (p.contentType || 'sin tipo').split(';')[0];
         setErrorMsg(`${baseMsg} [HTTP ${p.status} · ${ct}]`);
       }
     },
-    [session]
+    [session, t]
   );
 
   const startSource = useCallback(
@@ -142,19 +168,38 @@ export function PlayerModal({
       vid.removeAttribute('src');
       vid.load();
 
-      const canNativeHls = Boolean(vid.canPlayType('application/vnd.apple.mpegurl'));
       const isM3u8 = /\.m3u8(\?|$)/i.test(playUrl) || /\/api\/hlsp\?/.test(playUrl);
+      const shouldUseHls = (liveFlag || isM3u8) && Hls.isSupported();
 
-      if ((liveFlag || isM3u8) && !canNativeHls && Hls.isSupported()) {
+      if (shouldUseHls) {
+        let networkRecovered = false;
+        let mediaRecovered = false;
         const hls = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
           backBufferLength: 30,
           maxBufferLength: 20,
+          manifestLoadingMaxRetry: 1,
+          fragLoadingMaxRetry: 2,
         });
         hlsRef.current = hls;
         hls.on(Hls.Events.ERROR, (_ev, data) => {
-          if (data?.fatal) onFatalError();
+          if (!data?.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !networkRecovered) {
+            // Only retry transient network errors, not explicit 403/404 blocks
+            const status = data.response?.code;
+            if (!status || (status !== 403 && status !== 404 && status !== 401)) {
+              networkRecovered = true;
+              hls.startLoad();
+              return;
+            }
+          }
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecovered) {
+            mediaRecovered = true;
+            hls.recoverMediaError();
+            return;
+          }
+          onFatalError();
         });
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           vid.play().catch(() => setUiVisible(true));
@@ -172,6 +217,8 @@ export function PlayerModal({
 
   const runLiveFallback = useCallback(async () => {
     if (!isLive || !item) return;
+    const token = loadTokenRef.current;
+
     if (phaseRef.current === 'direct') {
       phaseRef.current = 'proxy';
       const ua = loadStreamUa(getAccountKey(session));
@@ -183,31 +230,66 @@ export function PlayerModal({
         return;
       }
     }
+
     if (phaseRef.current === 'proxy') {
       phaseRef.current = 'probe';
       setBuffering(true);
-      const found = await findWorkingLiveUrl(session, item.id);
-      if (found) {
-        rawUrlRef.current = found.url;
-        const nextPlay = resolvePlaybackUrl(found.url, true, found.ua);
+      const result = await findWorkingLiveUrl(session, item.id, rawUrlRef.current);
+      if (token !== loadTokenRef.current) return;
+
+      if (result.found) {
+        rawUrlRef.current = result.found.url;
+        const nextPlay = resolvePlaybackUrl(result.found.url, true, result.found.ua);
         startSource(nextPlay, true, () => {
+          if (token !== loadTokenRef.current) return;
           phaseRef.current = 'done';
           void showDiagnosticError(`${t('playbackError')}. ${t('liveHint')}`);
         });
         return;
       }
+
+      // If proxy/server got blocked by WAF (403 text/html), try direct HTTPS from user's own IP
+      if (
+        result.httpsDirectCandidate &&
+        result.httpsDirectCandidate !== rawUrlRef.current &&
+        /^https:\/\//i.test(result.httpsDirectCandidate)
+      ) {
+        phaseRef.current = 'directHttps';
+        const fallbackInfo = {
+          status: result.lastStatus,
+          contentType: result.lastContentType,
+          blockedByWaf: result.blockedByWaf,
+        };
+        startSource(result.httpsDirectCandidate, true, () => {
+          if (token !== loadTokenRef.current) return;
+          phaseRef.current = 'done';
+          void showDiagnosticError(`${t('playbackError')}. ${t('liveHint')}`, fallbackInfo);
+        });
+        return;
+      }
+
+      phaseRef.current = 'done';
+      void showDiagnosticError(`${t('playbackError')}. ${t('liveHint')}`, {
+        status: result.lastStatus,
+        contentType: result.lastContentType,
+        blockedByWaf: result.blockedByWaf,
+      });
+      return;
     }
+
     phaseRef.current = 'done';
     void showDiagnosticError(`${t('playbackError')}. ${t('liveHint')}`);
   }, [isLive, item, session, startSource, showDiagnosticError, t]);
 
-  // Load stream whenever active item changes
+  // Load stream whenever active item changes or user retries
   useEffect(() => {
     if (!item) return;
+    const token = ++loadTokenRef.current;
     resumedKeyRef.current = '';
     setCurrentTime(0);
     setDuration(0);
     setEpgText('');
+    setCopiedLink(false);
     scheduleHideUi();
 
     const ua = loadStreamUa(getAccountKey(session));
@@ -218,12 +300,13 @@ export function PlayerModal({
       phaseRef.current = isHttpsPage && /^http:\/\//i.test(raw) ? 'proxy' : 'direct';
       const playUrl = resolvePlaybackUrl(raw, phaseRef.current === 'proxy', ua);
       startSource(playUrl, true, () => {
+        if (token !== loadTokenRef.current) return;
         void runLiveFallback();
       });
 
       let active = true;
       fetchShortEpg(session, item.id).then((epg) => {
-        if (!active || !epg) return;
+        if (!active || token !== loadTokenRef.current || !epg) return;
         setEpgText([epg.title, epg.range].filter(Boolean).join(' · '));
       });
       return () => {
@@ -239,6 +322,7 @@ export function PlayerModal({
     phaseRef.current = 'done';
     const playUrl = resolvePlaybackUrl(raw, true, ua);
     startSource(playUrl, false, () => {
+      if (token !== loadTokenRef.current) return;
       const ext = (item.ext || '').toLowerCase();
       const hint = ['mkv', 'avi', 'wmv', 'mov', 'flv'].includes(ext)
         ? t('vodFormatHint', { ext })
@@ -249,7 +333,7 @@ export function PlayerModal({
     return () => {
       cleanupHls();
     };
-  }, [item?.id, isLive, session]);
+  }, [item?.id, isLive, session, reloadNonce]);
 
   // Keyboard / TV remote controls (Media Station X)
   useEffect(() => {
@@ -332,6 +416,27 @@ export function PlayerModal({
       }
     } catch {
       // ignore unsupported fullscreen on TV WebViews
+    }
+  };
+
+  const handleCopyStreamLink = async () => {
+    const link = rawUrlRef.current;
+    if (!link) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const input = document.createElement('input');
+        input.value = link;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // ignore clipboard errors
     }
   };
 
@@ -555,17 +660,34 @@ export function PlayerModal({
 
       {/* Error overlay */}
       {errorMsg && (
-        <div className="absolute inset-0 bg-black/85 flex items-center justify-center p-6">
-          <div className="max-w-md text-center">
+        <div className="absolute inset-0 z-20 bg-[#0B0A14]/95 backdrop-blur-sm flex items-center justify-center p-6">
+          <div className="max-w-md w-full text-center">
             <h3 className="text-xl font-black text-white mb-2">{t('playbackError')}</h3>
-            <p className="text-sm text-white/70 leading-relaxed mb-6">{errorMsg}</p>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-6 py-2.5 rounded-full bg-coral text-[#1a0d09] font-bold text-sm hover:bg-coral-deep hover:text-white transition-colors"
-            >
-              {t('close')}
-            </button>
+            <p className="text-sm text-white/75 leading-relaxed mb-6">{errorMsg}</p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setReloadNonce((n) => n + 1)}
+                className="px-5 py-2.5 rounded-full bg-coral text-[#1a0d09] font-bold text-sm hover:bg-coral-deep hover:text-white transition-colors"
+              >
+                {t('retry')}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyStreamLink}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-bold text-sm hover:bg-white/20 transition-colors"
+              >
+                {copiedLink ? <Check className="w-4 h-4 text-teal" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedLink ? t('linkCopied') : t('copyLink')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-5 py-2.5 rounded-full border border-white/25 text-white/85 font-bold text-sm hover:bg-white/10 transition-colors"
+              >
+                {t('close')}
+              </button>
+            </div>
           </div>
         </div>
       )}

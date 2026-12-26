@@ -14,10 +14,15 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
 const isProd = process.env.NODE_ENV === 'production';
 
-const UA_VLC = 'VLC/3.0.20 LibVLC/3.0.20';
-const UA_WEB =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+type UaKey = 'web' | 'iptv' | 'vlc' | 'ffmpeg' | 'none';
 
+const UA_VLC = 'VLC/3.0.20 LibVLC/3.0.20';
+const UA_IPTV = 'IPTVSmartersPro';
+const UA_FFMPEG = 'Lavf/60.16.100';
+const UA_WEB =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const UA_FALLBACK_ORDER: readonly UaKey[] = ['web', 'iptv', 'vlc', 'ffmpeg', 'none'];
 const MAX_REDIRECTS = 5;
 
 const BLOCKED_HOSTNAMES = new Set([
@@ -28,10 +33,52 @@ const BLOCKED_HOSTNAMES = new Set([
   'instance-data',
 ]);
 
-function pickUa(uaParam: string | undefined): string {
-  if (uaParam === 'web') return UA_WEB;
-  if (uaParam === 'none') return '';
-  return UA_VLC;
+function normalizeUaKey(uaParam: string | undefined): UaKey {
+  if (uaParam === 'vlc' || uaParam === 'iptv' || uaParam === 'ffmpeg' || uaParam === 'none' || uaParam === 'web') {
+    return uaParam;
+  }
+  return 'web';
+}
+
+function pickUa(uaKey: UaKey): string {
+  switch (uaKey) {
+    case 'vlc':
+      return UA_VLC;
+    case 'iptv':
+      return UA_IPTV;
+    case 'ffmpeg':
+      return UA_FFMPEG;
+    case 'none':
+      return '';
+    case 'web':
+    default:
+      return UA_WEB;
+  }
+}
+
+function buildUpstreamHeaders(uaKey: UaKey, req: Request, target: URL): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const ua = pickUa(uaKey);
+  if (ua) headers['user-agent'] = ua;
+  if (uaKey === 'web') {
+    headers['accept'] = 'application/vnd.apple.mpegurl, application/x-mpegURL, video/*, */*;q=0.8';
+    headers['accept-language'] = 'es-ES,es;q=0.9,en;q=0.8';
+    headers['referer'] = `${target.origin}/`;
+  } else {
+    headers['accept'] = '*/*';
+  }
+  const range = req.headers.range;
+  if (typeof range === 'string' && range) headers['range'] = range;
+  return headers;
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 401 || status === 403 || status === 406 || status === 415 || status === 503;
+}
+
+function looksHtmlOrChallenge(ct: string, text: string): boolean {
+  if (/text\/html/i.test(ct)) return true;
+  return /^\s*(<!doctype html|<html|error\s+\d+|just a moment)/i.test(text);
 }
 
 function guessMediaType(u: URL): string {
@@ -145,15 +192,12 @@ async function validateTargetUrl(raw: string): Promise<{ url?: URL; error?: stri
 async function safeUpstreamFetch(
   initialTarget: URL,
   req: Request,
-  ua: string,
+  uaKey: UaKey,
   timeoutMs = 20000
 ): Promise<{ upstream: globalThis.Response; finalUrl: URL }> {
   let current = initialTarget;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const headers: Record<string, string> = {};
-    if (ua) headers['user-agent'] = ua;
-    const range = req.headers.range;
-    if (typeof range === 'string' && range) headers['range'] = range;
+    const headers = buildUpstreamHeaders(uaKey, req, current);
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(new Error('timeout')), timeoutMs);
@@ -244,6 +288,13 @@ async function createServer() {
   });
 
   // Media Station X (MSX) launcher descriptor for HTTP & smart TV access
+  app.options('/msx/start.json', (_req: Request, res: Response) => {
+    res.setHeader('access-control-allow-origin', '*');
+    res.setHeader('access-control-allow-methods', 'GET, OPTIONS');
+    res.setHeader('access-control-allow-headers', '*');
+    res.status(204).end();
+  });
+
   app.get('/msx/start.json', (req: Request, res: Response) => {
     const protoHeader = getQueryString(req.headers['x-forwarded-proto']).split(',')[0].trim();
     const protocol = protoHeader === 'https' ? 'https' : 'http';
@@ -290,9 +341,9 @@ async function createServer() {
       return;
     }
 
-    const ua = pickUa(getQueryString(req.query.ua));
+    const uaKey = normalizeUaKey(getQueryString(req.query.ua));
     try {
-      const { upstream } = await safeUpstreamFetch(validation.url, req, ua);
+      const { upstream } = await safeUpstreamFetch(validation.url, req, uaKey);
       const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
       forwardStreamHeaders(upstream, res, contentType);
       await pipeWebBody(upstream, res);
@@ -315,9 +366,11 @@ async function createServer() {
       return;
     }
 
-    const uaParam = getQueryString(req.query.ua);
-    const ua = pickUa(uaParam);
-    const uaSuffix = uaParam === 'web' || uaParam === 'none' ? `&ua=${encodeURIComponent(uaParam)}` : '';
+    const requestedUa = normalizeUaKey(getQueryString(req.query.ua));
+    const uaCandidates: UaKey[] = [
+      requestedUa,
+      ...UA_FALLBACK_ORDER.filter((u) => u !== requestedUa),
+    ];
 
     const swapScheme = (t: URL): URL => {
       const alt = new URL(t.href);
@@ -325,39 +378,88 @@ async function createServer() {
       return alt;
     };
 
+    const urlCandidates: URL[] = [validation.url];
+    const swapped = swapScheme(validation.url);
+    const swappedCheck = await validateTargetUrl(swapped.href);
+    if (swappedCheck.url) {
+      urlCandidates.push(swappedCheck.url);
+    }
+
+    let matchedUa: UaKey = requestedUa;
     let target = validation.url;
     let upstream: globalThis.Response | null = null;
     let finalUrl = target;
+    let lastStatus = 0;
+    let lastCt = '';
+    let playlistText: string | null = null;
 
-    try {
-      const r = await safeUpstreamFetch(target, req, ua);
-      upstream = r.upstream;
-      finalUrl = r.finalUrl;
-    } catch {
-      const alt = swapScheme(target);
-      const altCheck = await validateTargetUrl(alt.href);
-      if (altCheck.url) {
+    outer: for (const candidateUrl of urlCandidates) {
+      const looksM3u8Url = /\.m3u8?(\?|$)/i.test(candidateUrl.pathname + candidateUrl.search);
+      for (let i = 0; i < uaCandidates.length; i++) {
+        const uaKey = uaCandidates[i];
+        const isRetry = candidateUrl !== validation.url || i > 0;
         try {
-          const r = await safeUpstreamFetch(altCheck.url, req, ua);
-          upstream = r.upstream;
-          finalUrl = r.finalUrl;
-          target = altCheck.url;
+          const r = await safeUpstreamFetch(candidateUrl, req, uaKey, isRetry ? 8000 : 14000);
+          const ct = (r.upstream.headers.get('content-type') || '').toLowerCase();
+          lastStatus = r.upstream.status;
+          lastCt = ct;
+
+          if (isRetryableStatus(r.upstream.status)) {
+            await r.upstream.body?.cancel().catch(() => {});
+            continue;
+          }
+
+          if (/mpegurl/.test(ct) || looksM3u8Url) {
+            const text = await r.upstream.text();
+            if (/^\s*#EXTM3U/.test(text)) {
+              upstream = r.upstream;
+              finalUrl = r.finalUrl;
+              target = candidateUrl;
+              matchedUa = uaKey;
+              playlistText = text;
+              break outer;
+            }
+            if (looksHtmlOrChallenge(ct, text) || !r.upstream.ok) {
+              continue;
+            }
+            upstream = r.upstream;
+            finalUrl = r.finalUrl;
+            target = candidateUrl;
+            matchedUa = uaKey;
+            playlistText = text;
+            break outer;
+          }
+
+          if (r.upstream.ok && !/text\/html/i.test(ct)) {
+            upstream = r.upstream;
+            finalUrl = r.finalUrl;
+            target = candidateUrl;
+            matchedUa = uaKey;
+            break outer;
+          }
+
+          await r.upstream.body?.cancel().catch(() => {});
         } catch {
-          upstream = null;
+          // try next UA / scheme
         }
       }
     }
 
     if (!upstream) {
-      res.status(502).type('text/plain').send('Upstream server did not respond');
+      res.setHeader('x-upstream-status', String(lastStatus || 0));
+      if (lastCt) res.setHeader('x-upstream-ct', lastCt.split(';')[0]);
+      res
+        .status(lastStatus === 403 ? 403 : 502)
+        .type('text/plain')
+        .send(
+          lastStatus
+            ? `Upstream rejected stream (HTTP ${lastStatus}${lastCt ? ` · ${lastCt.split(';')[0]}` : ''})`
+            : 'Upstream server did not respond'
+        );
       return;
     }
 
-    const ct = (upstream.headers.get('content-type') || '').toLowerCase();
-    const looksPlaylist =
-      /mpegurl/.test(ct) || /\.m3u8?(\?|$)/i.test(target.pathname + target.search);
-
-    if (!looksPlaylist) {
+    if (playlistText === null) {
       const upstreamType = upstream.headers.get('content-type') || '';
       const resolvedType =
         !upstreamType || /octet-stream|text\/plain/.test(upstreamType)
@@ -368,38 +470,18 @@ async function createServer() {
       return;
     }
 
-    let text = await upstream.text();
-    if (!/^\s*#EXTM3U/.test(text)) {
-      const alt = swapScheme(target);
-      const altCheck = await validateTargetUrl(alt.href);
-      let switched = false;
-      if (altCheck.url) {
-        try {
-          const r2 = await safeUpstreamFetch(altCheck.url, req, ua);
-          const text2 = await r2.upstream.text();
-          if (/^\s*#EXTM3U/.test(text2)) {
-            upstream = r2.upstream;
-            finalUrl = r2.finalUrl;
-            target = altCheck.url;
-            text = text2;
-            switched = true;
-          }
-        } catch {
-          // keep original error below
-        }
-      }
-      if (!switched) {
-        res
-          .status(502)
-          .type('text/plain')
-          .send(`Upstream did not return a valid HLS playlist (HTTP ${upstream.status}).`);
-        return;
-      }
+    if (!/^\s*#EXTM3U/.test(playlistText)) {
+      res
+        .status(upstream.status === 403 ? 403 : 502)
+        .type('text/plain')
+        .send(`Upstream did not return a valid HLS playlist (HTTP ${upstream.status}).`);
+      return;
     }
 
+    const uaSuffix = `&ua=${encodeURIComponent(matchedUa)}`;
     const base = finalUrl;
     const wrap = (abs: string) => `/api/hlsp?url=${encodeURIComponent(abs)}${uaSuffix}`;
-    const lines = text.split(/\r?\n/).map((line) => {
+    const lines = playlistText.split(/\r?\n/).map((line) => {
       const trimmed = line.trim();
       if (!trimmed) return line;
       if (trimmed.startsWith('#')) {
@@ -426,6 +508,7 @@ async function createServer() {
     res.setHeader('content-type', 'application/vnd.apple.mpegurl');
     res.setHeader('cache-control', 'no-store');
     res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('x-matched-ua', matchedUa);
     res.send(lines.join('\n'));
   });
 
@@ -441,9 +524,9 @@ async function createServer() {
       return;
     }
 
-    const ua = pickUa(getQueryString(req.query.ua));
+    const uaKey = normalizeUaKey(getQueryString(req.query.ua));
     try {
-      const { upstream, finalUrl } = await safeUpstreamFetch(validation.url, req, ua, 6000);
+      const { upstream, finalUrl } = await safeUpstreamFetch(validation.url, req, uaKey, 6000);
       let head = '';
       if (upstream.body) {
         const reader = upstream.body.getReader();
@@ -460,12 +543,21 @@ async function createServer() {
           // ignore read error
         }
       }
+      const contentType = upstream.headers.get('content-type') || '';
+      const isM3u8 = /mpegurl/i.test(contentType) || /^\s*#EXTM3U/.test(head);
+      const isVideo = /video\/|audio\/|mp2t|octet-stream/i.test(contentType) && !/text\/html/i.test(contentType);
+      const blockedByWaf =
+        (upstream.status === 403 || upstream.status === 401 || upstream.status === 503) &&
+        looksHtmlOrChallenge(contentType, head);
       res.json({
         ok: upstream.ok,
         status: upstream.status,
-        contentType: upstream.headers.get('content-type') || '',
+        contentType,
         finalHost: finalUrl.host,
         head,
+        isM3u8,
+        isVideo,
+        blockedByWaf,
       });
     } catch {
       res.json({ ok: false, error: 'Connection failed' });

@@ -180,14 +180,14 @@ export function LoginView({
               <div>
                 <label className="block text-xs font-bold text-muted mb-1.5">{t('server')}</label>
                 <input
-                  type="url"
+                  type="text"
                   inputMode="url"
                   autoComplete="url"
                   autoCapitalize="none"
                   spellCheck={false}
                   value={serverUrl}
                   onChange={(e) => setServerUrl(e.target.value)}
-                  placeholder={t('serverHint')}
+                  placeholder="tu-panel.tv:8080"
                   className="w-full h-12 px-3.5 rounded-xl bg-midnight/70 border border-outline text-cream text-sm outline-none focus:border-coral transition-colors placeholder:text-muted/50"
                 />
               </div>

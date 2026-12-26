@@ -1,4 +1,4 @@
-import type { AppSettings, HistoryEntry, LiveStreamConfig, Profile, Session } from '../types';
+import type { AppSettings, HistoryEntry, LiveStreamConfig, Profile, Session, StreamUa } from '../types';
 import { simpleHash } from '../utils/formats';
 
 const PREFIX = 'ptv:';
@@ -136,11 +136,14 @@ export function saveLiveCfg(accountKey: string, cfg: LiveStreamConfig | null): v
   else removeKey(`liveCfg:${accountKey}`);
 }
 
-export function loadStreamUa(accountKey: string): 'vlc' | 'web' {
-  return readJson<'vlc' | 'web'>(`streamUa:${accountKey}`, 'vlc');
+const VALID_UAS = new Set<StreamUa>(['web', 'iptv', 'vlc', 'ffmpeg', 'none']);
+
+export function loadStreamUa(accountKey: string): StreamUa {
+  const val = readJson<string>(`streamUa:${accountKey}`, 'web');
+  return VALID_UAS.has(val as StreamUa) ? (val as StreamUa) : 'web';
 }
 
-export function saveStreamUa(accountKey: string, ua: 'vlc' | 'web'): void {
+export function saveStreamUa(accountKey: string, ua: StreamUa): void {
   writeJson(`streamUa:${accountKey}`, ua);
 }
 
