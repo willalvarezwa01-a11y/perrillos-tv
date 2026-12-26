@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-midnight: #0B0A14;
+  --color-ink: #141325;
+  --color-card-dark: #1C1A31;
+  --color-coral: #FF6B57;
+  --color-coral-deep: #E8483A;
+  --color-teal: #33D6C0;
+  --color-amber: #FFC24B;
+  --color-cream: #FFF4E6;
+
+  --color-canvas: var(--ptv-canvas);
+  --color-surface: var(--ptv-surface);
+  --color-surface-2: var(--ptv-surface-2);
+  --color-fg: var(--ptv-fg);
+  --color-muted: var(--ptv-muted);
+  --color-outline: var(--ptv-outline);
+}
+
+:root {
+  --ptv-canvas: #FFF7F1;
+  --ptv-surface: #FFFFFF;
+  --ptv-surface-2: #FFEDE3;
+  --ptv-fg: #201A2B;
+  --ptv-muted: #655C75;
+  --ptv-outline: #E4D5C8;
+}
+
+.dark {
+  --ptv-canvas: #0B0A14;
+  --ptv-surface: #141325;
+  --ptv-surface-2: #1C1A31;
+  --ptv-fg: #FFF4E6;
+  --ptv-muted: #9C97B5;
+  --ptv-outline: #3A3556;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--ptv-canvas);
+  color: var(--ptv-fg);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Ubuntu, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #FF6B57;
+  outline-offset: 2px;
+}
+
+.ptv-hscroll {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.ptv-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ptv-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 46px;
+  height: 27px;
+  border-radius: 999px;
+  background: rgba(156, 151, 181, 0.35);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+.ptv-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+}
+.ptv-switch:checked {
+  background: #FF6B57;
+}
+.ptv-switch:checked::after {
+  transform: translateX(19px);
+}

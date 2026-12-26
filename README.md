@@ -1,115 +1,42 @@
 # Perrillos TV
 
-App IPTV para Android y Android TV (Kotlin + Jetpack Compose + Media3/ExoPlayer).
-Misma APK para móvil, tablet y TV: incluye `LEANBACK_LAUNCHER` y banner de TV.
+Aplicación web IPTV reescrita en **React + TypeScript + Vite + Tailwind CSS + Express**, totalmente compatible con **HTTP** y **Media Station X (MSX)**.
 
-## Estado actual
+## Características
 
-- Listo: login Xtream, perfiles con filtro infantil, Inicio, Películas, Series y detalles.
-- Pendiente (pantallas placeholder): TV en vivo, reproductor VOD y Configuración real.
+- **Acceso dual**: Xtream Codes (servidor, usuario, contraseña y nombre de lista opcional) y listas M3U.
+- **Perfiles múltiples**: hasta 3 perfiles por cuenta con selector de avatar, Modo Niños y PIN parental de 4 dígitos (hash SHA-256).
+- **Catálogo completo**: Inicio (destacado, continuar viendo, favoritos, recién añadidos, top películas y top series), TV en vivo, Películas, Series (con temporadas y episodios) y Buscador instantáneo.
+- **Filtros**: por categoría, favoritos y agrupación por plataforma (Netflix, Disney+, Max, Prime Video, Apple TV+, Paramount+, Star+, Crunchyroll y Vix).
+- **Reproductor HLS integrado**: `hls.js` empaquetado localmente, EPG en vivo, control de progreso/reanudación en VOD, navegación de canales/episodios y respaldo automático por proxy `/api/hlsp`.
+- **Tema e idioma**: Dark / Light y soporte completo en Español, English y Português.
+- **Compatibilidad HTTP y Media Station X**:
+  - No fuerza redirecciones ni conversiones a `https://`.
+  - Navegación con control remoto (flechas, Enter, Espacio, Escape/Atrás) y anillos de foco visibles.
+  - Descriptor nativo para Media Station X disponible en `/msx/start.json`.
 
-## Versiones
+## Uso en Media Station X (HTTP)
 
-- compileSdk / targetSdk: **36 (Android 16)**
-- minSdk: **23 (Android 6.0)**
-- AGP 8.10.1 · Gradle 8.11.1 · Kotlin 2.0.21 · JDK 17
+1. Abre **Media Station X** en tu Smart TV / Android TV / TV Box.
+2. Ve a **Settings → Start Parameter → Setup**.
+3. Introduce la URL HTTP de tu servidor apuntando a `/msx/start.json` (por ejemplo: `http://TU-IP:3000/msx/start.json`).
+4. También puedes copiar esta URL directamente desde **Configuración → Media Station X (HTTP)** dentro de la app.
 
-## Compilar la APK
-
-Requisitos: JDK 17 y Android SDK 36 (Platform 36 + Build-Tools 36.0.0).
-
-### Android Studio
-
-1. Abre la carpeta del proyecto y espera el Sync.
-2. `Build > Build App Bundle(s) / APK(s) > Build APK(s)`.
-
-### Línea de comandos
-
-```bash
-# Windows
-gradlew.bat assembleDebug
-gradlew.bat assembleRelease
-```
-
-Salidas:
-
-- Debug: `app/build/outputs/apk/debug/app-debug.apk`
-- Release firmado: `app/build/outputs/apk/release/app-release.apk`
-
-El SDK se toma de `local.properties`. La release usa `keystore.properties`
-(keystore en `keystore/perrillos-release.jks`, alias `perrillos`). Las
-contraseñas viven solo en `keystore.properties` y ese archivo **no se sube**
-al repo.
-
-## Instalar
-
-Móvil/tablet (USB con depuración activada):
+## Scripts
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+npm run dev      # Servidor de desarrollo (Express + Vite en puerto 3000)
+npm run build    # Compila la app en dist/
+npm run start    # Inicia server.ts en puerto 3000
+npm run lint     # Verificación de tipos TypeScript
 ```
 
-Android TV:
+## Endpoints del servidor
 
-1. Activa «Orígenes desconocidos» / depuración USB o de red.
-2. Por red: `adb connect 192.168.1.XX:5555`
-3. `adb install -r app-debug.apk`
-   También puedes copiar la APK con un gestor de archivos (p. ej. «Send files to TV»).
+- `GET /api/healthz` — Estado del servidor.
+- `GET /api/proxy?url=...` — Proxy HTTP/HTTPS para listas y APIs Xtream/M3U.
+- `GET /api/hlsp?url=...` — Proxy HLS que reescribe playlists `.m3u8` y segmentos.
+- `GET /api/probe?url=...` — Diagnóstico rápido de streams.
+- `GET /msx/start.json` — Descriptor de inicio para Media Station X.
 
-La APK debug se instala en cualquier Android; la release también, siempre que
-se firme (ya está configurado).
-
-## Actualizaciones OTA
-
-`UpdateManager` consulta `AppConstants.UPDATE_MANIFEST_URL` y espera un JSON:
-
-```json
-{
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkUrl": "https://tu-dominio.com/perrillos-tv-1.0.1.apk",
-  "changelog": "Mejoras y correcciones"
-}
-```
-
-Sustituye la URL de `AppConstants.kt` por tu `version.json` real (hay un
-ejemplo en `version.json`). La descarga usa `DownloadManager` y la instalación
-`FileProvider` + permiso `REQUEST_INSTALL_PACKAGES`.
-
-## Web (iPhone / navegador) — PWA
-
-La versión web vive en `web/`: app completa (login, perfiles, niños/PIN, TV en
-vivo, películas, series, buscador, reproductor HLS) e instalable como PWA.
-
-### En tu red local
-
-1. Doble clic en `web/start-server.bat` (requiere Node.js 18+).
-2. Abre la URL `http://IP:8787` que imprime en Safari del iPhone.
-3. Compartir > «Añadir a pantalla de inicio».
-
-### Publicar en GitHub
-
-**Opción A — GitHub Pages (solo archivos estáticos).**
-
-1. Crea un repositorio en github.com (privado si lo prefieres).
-2. Sube el proyecto (GitHub Desktop: *Add existing repository* > *Publish*;
-   o por consola con `git init`, `git add`, `git commit`, `git push`).
-3. En el repo: Settings > Pages > Build and deployment > Source:
-   **GitHub Actions**. El workflow `.github/workflows/deploy-pages.yml` publica
-   `web/` en `https://TU-USUARIO.github.io/TU-REPO/`.
-
-Ojo: Pages no ejecuta Node, así que no hay proxy CORS. Si el panel bloquea
-CORS, el login/listas fallarán (los streams suelen reproducir igual).
-
-**Opción B — Render (recomendada para usar fuera de casa).** Render corre el
-Node incluido (`server.mjs`), que sirve la app **y** el proxy CORS.
-
-1. Sube el repo a GitHub (paso 2 de la opción A).
-2. En render.com: New > Web Service > conecta el repo.
-   El `render.yaml` ya define: runtime node, `node web/server.mjs`,
-   health check `/healthz`.
-3. Al terminar obtienes `https://perrillos-tv.onrender.com` con HTTPS; ábrela
-   en Safari y «Añadir a pantalla de inicio».
-
-Plan free de Render: se duerme tras ~15 min sin uso; la primera carga puede
-tardar ~30-60 s. HTTPS es requisito para que el service worker funcione.
+Powered by CodeMaster.

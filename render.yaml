@@ -1,7 +1,0 @@
-services:
-  - type: web
-    name: perrillos-tv-wa01
-    runtime: node
-    plan: free
-    startCommand: node web/server.mjs
-    healthCheckPath: /healthz
